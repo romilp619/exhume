@@ -8,10 +8,10 @@ inclusion: always
 
 Exhume scans a project's npm dependencies and finds packages that are dead or abandoned. It then resurrects them with a crew of agents and proves that the revived version behaves identically to the original, using differential property-based testing.
 
-A package counts as dead or at risk when it shows one or more of these signals:
+Dead means abandoned. A package counts as dead or at risk when it shows one or more of these signals:
 
-- **Unmaintained**: no releases or commits for a long period, unanswered issues.
-- **Known CVEs**: open advisories in OSV.dev with no fixed version.
+- **Unmaintained**: no releases or pushes for a long period, unanswered issues.
+- **Known CVEs**: open advisories in OSV.dev. A CVE on its own makes a package at risk, not dead. A CVE with no fixed version makes a package dead only when it has also had no release for 2+ years.
 - **Deprecated**: marked deprecated in the npm registry.
 - **Archived**: the source repository is archived on GitHub.
 
@@ -28,8 +28,8 @@ The UI uses a Halloween graveyard theme. Keep it consistent:
 
 | State | Visual | Meaning |
 | --- | --- | --- |
-| Dead | Tombstone | Abandoned, deprecated, archived, or carrying unfixed CVEs |
-| At risk | Cracked grave | Showing early signs of abandonment or minor issues |
+| Dead | Tombstone | Abandoned: deprecated, archived, a high dead score, or an unfixed CVE with no release for 2+ years |
+| At risk | Cracked grave | Showing early signs of abandonment, or carrying a CVE (including an unfixed CVE on a package that is still published) |
 | Revived | Comes back to life | Resurrected by Exhume and proven equivalent |
 | Healthy | Undisturbed ground | No action needed |
 

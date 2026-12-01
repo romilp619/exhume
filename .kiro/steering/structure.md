@@ -10,14 +10,8 @@ This is the target layout. Create folders as features need them, and keep new co
 exhume/
 ├── app/                              # Next.js App Router (UI + route handlers)
 │   ├── layout.tsx
-│   ├── page.tsx                      # Landing page and scan input
+│   ├── page.tsx                      # Landing page: scan input + graveyard results (client state)
 │   ├── globals.css
-│   ├── scan/
-│   │   └── [scanId]/
-│   │       └── page.tsx              # Graveyard view of scan results
-│   ├── package/
-│   │   └── [name]/
-│   │       └── page.tsx              # Single package detail ("autopsy")
 │   └── api/
 │       └── scan/
 │           └── route.ts              # Validates input, calls lib/, returns results
@@ -27,7 +21,8 @@ exhume/
 │   │   ├── Graveyard.tsx
 │   │   ├── Tombstone.tsx             # Dead
 │   │   ├── CrackedGrave.tsx          # At risk
-│   │   └── RevivedGrave.tsx          # Revived
+│   │   ├── RevivedGrave.tsx          # Revived
+│   │   └── DeathCertificateDrawer.tsx # Accessible side drawer with the full death certificate
 │   ├── scan/
 │   │   ├── RepoUrlForm.tsx
 │   │   └── PackageJsonUpload.tsx
