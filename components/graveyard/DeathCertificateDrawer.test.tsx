@@ -1,0 +1,528 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { DeathCertificate } from "@/lib/types";
+import { DeathCertificateDrawer } from "./DeathCertificateDrawer";
+
+// Vitest globals are off, so Testing Library cannot register its own cleanup.
+afterEach(() => {
+  cleanup();
+  document.body.style.overflow = "";
+});
+
+const SCAN_TIME = "2026-11-30T12:00:00.000Z";
+const XSS = "<img src=x onerror=alert(1)>";
+
+function makeCertificate(overrides: Partial<DeathCertificate> = {}): DeathCertificate {
+  return {
+    name: "left-pad",
+    kinds: ["runtime", "dev"],
+    specifiers: { runtime: "^1.0.0", dev: "1.3.0" },
+    resolvedVersion: "1.3.0",
+    latestVersion: "1.3.0",
+    lastPublish: "2021-03-04T10:00:00.000Z",
+    lastPushDate: "2026-11-29T12:00:00.000Z",
+    vulnerabilities: [
+      {
+        id: "GHSA-aaaa-bbbb-cccc",
+        severity: "high",
+        summary: "Prototype pollution in left-pad",
+        fixedVersion: "1.3.1",
+      },
+      {
+        id: "GHSA-dddd-eeee-ffff",
+        severity: "unknown",
+        summary: "Denial of service",
+        fixedVersion: null,
+      },
+    ],
+    packageDeprecated: true,
+    packageDeprecationMessage: "use String.prototype.padStart",
+    versionDeprecated: true,
+    versionDeprecationMessage: "version message",
+    archived: true,
+    weeklyDownloads: 1234567,
+    maintainerCount: 3,
+    deadScore: 62,
+    scoreReasons: ["Package is deprecated on npm", "No release for 2,097 days"],
+    unknownSignals: [],
+    verdict: "dead",
+    verdictReason: "Deprecated on npm",
+    sources: { npm: "ok", downloads: "ok", osv: "ok", github: "ok" },
+    ...overrides,
+  };
+}
+
+function renderDrawer(overrides: Partial<DeathCertificate> = {}, onClose = vi.fn()) {
+  const result = render(
+    <DeathCertificateDrawer
+      certificate={makeCertificate(overrides)}
+      scanTime={SCAN_TIME}
+      onClose={onClose}
+    />,
+  );
+  return { ...result, onClose };
+}
+
+/** The value cell next to a row label such as "Last published". */
+function rowValue(label: string): HTMLElement {
+  const value = screen.getByText(label).nextElementSibling;
+  if (!(value instanceof HTMLElement)) throw new Error(`No value cell for row "${label}"`);
+  return value;
+}
+
+function section(title: string): HTMLElement {
+  const element = screen.getByRole("heading", { name: title }).closest("section");
+  if (element === null) throw new Error(`No section "${title}"`);
+  return element;
+}
+
+describe("DeathCertificateDrawer dialog semantics", () => {
+  it("exposes a modal dialog named by the package name", () => {
+    renderDrawer();
+    const dialog = screen.getByRole("dialog", { name: "left-pad" });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(screen.getByRole("heading", { level: 2, name: "left-pad" })).toBeInTheDocument();
+  });
+
+  it("names a scoped package in the dialog name", () => {
+    renderDrawer({ name: "@scope/pkg" });
+    expect(screen.getByRole("dialog", { name: /@scope\/pkg/ })).toBeInTheDocument();
+  });
+});
+
+describe("DeathCertificateDrawer focus", () => {
+  it("moves focus into the dialog on open", () => {
+    renderDrawer();
+    expect(screen.getByRole("dialog")).toHaveFocus();
+  });
+
+  it("keeps Tab inside the dialog and wraps from last to first", async () => {
+    const user = userEvent.setup();
+    renderDrawer();
+    const dialog = screen.getByRole("dialog");
+    const close = screen.getByRole("button", { name: "Close" });
+    const first = screen.getByRole("link", { name: "GHSA-aaaa-bbbb-cccc" });
+    const second = screen.getByRole("link", { name: "GHSA-dddd-eeee-ffff" });
+
+    await user.tab();
+    expect(close).toHaveFocus();
+    await user.tab();
+    expect(first).toHaveFocus();
+    await user.tab();
+    expect(second).toHaveFocus();
+    await user.tab();
+    expect(close).toHaveFocus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it("wraps Shift+Tab from the first control to the last, and from the dialog itself", async () => {
+    const user = userEvent.setup();
+    renderDrawer();
+    const close = screen.getByRole("button", { name: "Close" });
+    const second = screen.getByRole("link", { name: "GHSA-dddd-eeee-ffff" });
+
+    // Focus starts on the dialog container.
+    await user.tab({ shift: true });
+    expect(second).toHaveFocus();
+
+    close.focus();
+    await user.tab({ shift: true });
+    expect(second).toHaveFocus();
+  });
+
+  it("pulls focus back inside when something outside the dialog gets focus", () => {
+    render(
+      <div>
+        <button type="button">Outside</button>
+        <DeathCertificateDrawer
+          certificate={makeCertificate()}
+          scanTime={SCAN_TIME}
+          onClose={vi.fn()}
+        />
+      </div>,
+    );
+    const dialog = screen.getByRole("dialog");
+    screen.getByRole("button", { name: "Outside" }).focus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+  });
+
+  it("locks body scroll while open and restores it on unmount", () => {
+    document.body.style.overflow = "auto";
+    const { unmount } = renderDrawer();
+    expect(document.body.style.overflow).toBe("hidden");
+    unmount();
+    expect(document.body.style.overflow).toBe("auto");
+  });
+});
+
+describe("DeathCertificateDrawer closing", () => {
+  it("calls onClose on Escape", async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderDrawer();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onClose when the close button is activated", async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderDrawer();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onClose on a backdrop press but not on a press inside the dialog", () => {
+    const { onClose } = renderDrawer();
+    const dialog = screen.getByRole("dialog");
+    fireEvent.mouseDown(dialog);
+    expect(onClose).not.toHaveBeenCalled();
+    const backdrop = dialog.parentElement;
+    if (backdrop === null) throw new Error("No backdrop");
+    fireEvent.mouseDown(backdrop);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses the latest onClose callback after a re-render", async () => {
+    const user = userEvent.setup();
+    const first = vi.fn();
+    const second = vi.fn();
+    const certificate = makeCertificate();
+    const { rerender } = render(
+      <DeathCertificateDrawer certificate={certificate} scanTime={SCAN_TIME} onClose={first} />,
+    );
+    rerender(
+      <DeathCertificateDrawer certificate={certificate} scanTime={SCAN_TIME} onClose={second} />,
+    );
+    await user.keyboard("{Escape}");
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DeathCertificateDrawer fields", () => {
+  it("shows every certificate field", () => {
+    renderDrawer();
+    expect(screen.getByText("Verdict: Dead")).toBeInTheDocument();
+    expect(screen.getByText("Dead score 62 / 100")).toBeInTheDocument();
+    expect(screen.getByText("Deprecated on npm", { selector: "p" })).toBeInTheDocument();
+
+    const declared = within(rowValue("Declared as"));
+    expect(declared.getByText("runtime: ^1.0.0")).toBeInTheDocument();
+    expect(declared.getByText("dev: 1.3.0")).toBeInTheDocument();
+    expect(rowValue("Resolved version")).toHaveTextContent("1.3.0");
+    expect(rowValue("Latest version")).toHaveTextContent("1.3.0");
+    expect(rowValue("Package deprecation")).toHaveTextContent(
+      "Deprecated on npm: use String.prototype.padStart",
+    );
+    expect(rowValue("Archived status")).toHaveTextContent("Archived");
+    expect(rowValue("Weekly downloads")).toHaveTextContent("1,234,567");
+    expect(rowValue("Maintainers")).toHaveTextContent("3");
+
+    const why = within(section("Why this score"));
+    expect(why.getByText("Package is deprecated on npm")).toBeInTheDocument();
+    expect(why.getByText("No release for 2,097 days")).toBeInTheDocument();
+  });
+
+  it("shows each data source status", () => {
+    renderDrawer({ sources: { npm: "ok", downloads: "timeout", osv: "ok", github: "not_found" } });
+    const sources = within(section("Data sources"));
+    expect(sources.getByText("npm registry: OK")).toBeInTheDocument();
+    expect(sources.getByText("npm downloads: Timed out")).toBeInTheDocument();
+    expect(sources.getByText("OSV.dev: OK")).toBeInTheDocument();
+    expect(sources.getByText("GitHub: Not found")).toBeInTheDocument();
+  });
+
+  it("shows the per-version deprecation message when only the version is deprecated", () => {
+    renderDrawer({
+      packageDeprecated: false,
+      packageDeprecationMessage: null,
+      versionDeprecated: true,
+      versionDeprecationMessage: "use 1.2.0 instead",
+      resolvedVersion: "1.1.0",
+      latestVersion: "2.0.0",
+    });
+    expect(rowValue("Package deprecation")).toHaveTextContent("Not deprecated");
+    expect(rowValue("Version deprecation")).toHaveTextContent(
+      "1.1.0 is deprecated: use 1.2.0 instead. Latest version: 2.0.0",
+    );
+  });
+
+  it("does not repeat the version message when the whole package is deprecated", () => {
+    renderDrawer();
+    expect(rowValue("Version deprecation")).toHaveTextContent(/^Deprecated$/);
+    expect(screen.queryByText(/version message/)).not.toBeInTheDocument();
+  });
+
+  it("shows Deprecated on npm when the package is deprecated without a message", () => {
+    renderDrawer({ packageDeprecationMessage: null });
+    expect(rowValue("Package deprecation")).toHaveTextContent(/^Deprecated on npm$/);
+  });
+
+  it("shows Not archived and Not deprecated for clean values", () => {
+    renderDrawer({ archived: false, packageDeprecated: false, versionDeprecated: false });
+    expect(rowValue("Archived status")).toHaveTextContent("Not archived");
+    expect(rowValue("Package deprecation")).toHaveTextContent("Not deprecated");
+    expect(rowValue("Version deprecation")).toHaveTextContent("Not deprecated");
+  });
+
+  it("shows Unknown for every value that was not collected", () => {
+    renderDrawer({
+      kinds: [],
+      specifiers: {},
+      resolvedVersion: null,
+      latestVersion: null,
+      lastPublish: null,
+      lastPushDate: null,
+      packageDeprecated: null,
+      packageDeprecationMessage: null,
+      versionDeprecated: null,
+      versionDeprecationMessage: null,
+      archived: null,
+      weeklyDownloads: null,
+      maintainerCount: null,
+      sources: { npm: "error", downloads: "error", osv: "error", github: "error" },
+    });
+    for (const label of [
+      "Declared as",
+      "Resolved version",
+      "Latest version",
+      "Package deprecation",
+      "Version deprecation",
+      "Last published",
+      "Last push",
+      "Archived status",
+      "Weekly downloads",
+      "Maintainers",
+    ]) {
+      expect(rowValue(label)).toHaveTextContent(/^Unknown$/);
+    }
+  });
+
+  it("explains when no published version matches the declared specifier", () => {
+    renderDrawer({
+      resolvedVersion: null,
+      specifiers: { runtime: "^9.0.0" },
+      kinds: ["runtime"],
+    });
+    expect(rowValue("Resolved version")).toHaveTextContent("No published version matches ^9.0.0");
+  });
+
+  it("shows a message when there are no score reasons", () => {
+    renderDrawer({ scoreReasons: [], deadScore: 0, verdict: "healthy" });
+    expect(screen.getByText("Verdict: Healthy")).toBeInTheDocument();
+    expect(screen.getByText("No risk signals added to the score")).toBeInTheDocument();
+  });
+});
+
+describe("DeathCertificateDrawer dates", () => {
+  it("shows each date as an absolute date and as whole days before scanTime", () => {
+    renderDrawer();
+    expect(rowValue("Last published")).toHaveTextContent(
+      "2021-03-04 (2,097 days before the scan)",
+    );
+    expect(rowValue("Last push")).toHaveTextContent("2026-11-29 (1 day before the scan)");
+    expect(screen.getByText("Scan date: 2026-11-30")).toBeInTheDocument();
+  });
+
+  it("measures days from the injected scanTime, not from the current clock", () => {
+    const { rerender } = renderDrawer({ lastPublish: "2020-01-01T00:00:00.000Z" });
+    expect(rowValue("Last published")).toHaveTextContent(
+      "2020-01-01 (2,525 days before the scan)",
+    );
+    rerender(
+      <DeathCertificateDrawer
+        certificate={makeCertificate({ lastPublish: "2020-01-01T00:00:00.000Z" })}
+        scanTime="2020-01-11T00:00:00.000Z"
+        onClose={vi.fn()}
+      />,
+    );
+    expect(rowValue("Last published")).toHaveTextContent("2020-01-01 (10 days before the scan)");
+    expect(screen.getByText("Scan date: 2020-01-11")).toBeInTheDocument();
+  });
+});
+
+describe("DeathCertificateDrawer vulnerabilities", () => {
+  it("lists each record with severity, summary, fix, and an osv.dev link", () => {
+    renderDrawer();
+    expect(screen.getByRole("heading", { name: "Vulnerabilities (2)" })).toBeInTheDocument();
+    const items = within(section("Vulnerabilities (2)")).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+
+    const first = within(items[0] as HTMLElement);
+    expect(first.getByRole("link", { name: "GHSA-aaaa-bbbb-cccc" })).toHaveAttribute(
+      "href",
+      "https://osv.dev/vulnerability/GHSA-aaaa-bbbb-cccc",
+    );
+    expect(first.getByText("Severity: high")).toBeInTheDocument();
+    expect(first.getByText("Prototype pollution in left-pad")).toBeInTheDocument();
+    expect(first.getByText("Fixed in 1.3.1")).toBeInTheDocument();
+
+    const second = within(items[1] as HTMLElement);
+    expect(second.getByText("Severity: unknown")).toBeInTheDocument();
+    expect(second.getByText("No fixed version")).toBeInTheDocument();
+  });
+
+  it("opens advisory links safely in a new tab", () => {
+    renderDrawer();
+    const link = screen.getByRole("link", { name: "GHSA-aaaa-bbbb-cccc" });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(link.getAttribute("rel")).toContain("noreferrer");
+  });
+
+  it("URL-encodes the advisory id in the link", () => {
+    renderDrawer({
+      vulnerabilities: [
+        { id: "GHSA/x y?z#1", severity: "low", summary: "s", fixedVersion: null },
+      ],
+    });
+    expect(screen.getByRole("link", { name: "GHSA/x y?z#1" })).toHaveAttribute(
+      "href",
+      "https://osv.dev/vulnerability/GHSA%2Fx%20y%3Fz%231",
+    );
+  });
+
+  it('shows "No known vulnerabilities" only when OSV answered', () => {
+    renderDrawer({ vulnerabilities: [] });
+    expect(screen.getByText("No known vulnerabilities")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Vulnerabilities (0)" })).toBeInTheDocument();
+  });
+
+  it("does not claim a clean result when OSV data is missing", () => {
+    renderDrawer({
+      vulnerabilities: [],
+      sources: { npm: "ok", downloads: "ok", osv: "timeout", github: "ok" },
+    });
+    expect(screen.queryByText("No known vulnerabilities")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Vulnerability data unavailable, so this package may still have known/),
+    ).toBeInTheDocument();
+  });
+});
+
+describe("DeathCertificateDrawer partial data", () => {
+  it("shows no notices when every source is ok", () => {
+    renderDrawer();
+    expect(screen.queryByRole("list", { name: "Partial data notices" })).not.toBeInTheDocument();
+  });
+
+  it("shows one notice per source with a data gap, naming cause and unknown fields", () => {
+    renderDrawer({
+      sources: { npm: "ok", downloads: "error", osv: "timeout", github: "rate_limited" },
+    });
+    const notices = within(screen.getByRole("list", { name: "Partial data notices" }));
+    expect(notices.getAllByRole("listitem")).toHaveLength(3);
+    expect(
+      notices.getByText("GitHub rate limit reached, archived status and last push date unknown"),
+    ).toBeInTheDocument();
+    expect(
+      notices.getByText("OSV.dev request timed out, vulnerabilities unknown"),
+    ).toBeInTheDocument();
+    expect(
+      notices.getByText("npm downloads request failed, weekly downloads unknown"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the npm gap with all four unknown fields", () => {
+    renderDrawer({ sources: { npm: "timeout", downloads: "ok", osv: "ok", github: "ok" } });
+    expect(
+      screen.getByText(
+        "npm registry request timed out, versions, last publish date, deprecation status, and maintainer count unknown",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the npm not-found message and notice", () => {
+    renderDrawer({
+      resolvedVersion: null,
+      sources: { npm: "not_found", downloads: "not_found", osv: "ok", github: "not_applicable" },
+    });
+    expect(screen.getByText("Package not found on the npm registry")).toBeInTheDocument();
+    expect(rowValue("Resolved version")).toHaveTextContent(/^Unknown$/);
+  });
+
+  it("shows the non-GitHub repository message without a GitHub notice", () => {
+    renderDrawer({
+      archived: null,
+      lastPushDate: null,
+      sources: { npm: "ok", downloads: "ok", osv: "ok", github: "not_applicable" },
+    });
+    expect(screen.getByText("Source repository is not on GitHub")).toBeInTheDocument();
+    expect(screen.getByText("GitHub: Not applicable")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Partial data notices" })).not.toBeInTheDocument();
+  });
+
+  it("shows the GitHub not-found message", () => {
+    renderDrawer({ sources: { npm: "ok", downloads: "ok", osv: "ok", github: "not_found" } });
+    expect(screen.getByText("Source repository not found on GitHub")).toBeInTheDocument();
+  });
+});
+
+describe("DeathCertificateDrawer Not checked", () => {
+  it("lists each unknown signal by its plain-language name", () => {
+    renderDrawer({ unknownSignals: ["archived", "daysSincePush", "somethingNew"] });
+    const notChecked = within(section("Not checked"));
+    expect(notChecked.getByText("Archived status")).toBeInTheDocument();
+    expect(notChecked.getByText("Days since last push")).toBeInTheDocument();
+    expect(notChecked.getByText("somethingNew")).toBeInTheDocument();
+    expect(notChecked.queryByText("Every signal was checked")).not.toBeInTheDocument();
+  });
+
+  it("says every signal was checked when none are unknown", () => {
+    renderDrawer({ unknownSignals: [] });
+    expect(within(section("Not checked")).getByText("Every signal was checked")).toBeInTheDocument();
+  });
+});
+
+describe("DeathCertificateDrawer escaping of external text", () => {
+  it("renders a deprecation message containing markup as text", () => {
+    const { container } = renderDrawer({ packageDeprecationMessage: XSS });
+    expect(container.querySelector("img")).toBeNull();
+    expect(document.body.querySelector("img")).toBeNull();
+    expect(rowValue("Package deprecation")).toHaveTextContent(`Deprecated on npm: ${XSS}`);
+  });
+
+  it("renders a version deprecation message containing markup as text", () => {
+    renderDrawer({
+      packageDeprecated: false,
+      packageDeprecationMessage: null,
+      versionDeprecated: true,
+      versionDeprecationMessage: XSS,
+    });
+    expect(document.body.querySelector("img")).toBeNull();
+    expect(rowValue("Version deprecation")).toHaveTextContent(XSS);
+  });
+
+  it("renders a vulnerability summary containing markup as text", () => {
+    renderDrawer({
+      vulnerabilities: [
+        { id: "GHSA-xxxx-yyyy-zzzz", severity: "high", summary: XSS, fixedVersion: null },
+      ],
+    });
+    expect(document.body.querySelector("img")).toBeNull();
+    expect(screen.getByText(XSS)).toBeInTheDocument();
+  });
+
+  it("renders markup in a score reason, the verdict reason, and the name as text", () => {
+    renderDrawer({
+      name: "<b>pkg</b>",
+      scoreReasons: [XSS],
+      verdictReason: "<script>alert(1)</script>",
+    });
+    expect(document.body.querySelector("img, script, b")).toBeNull();
+    expect(within(section("Why this score")).getByText(XSS)).toBeInTheDocument();
+    expect(screen.getByText("<script>alert(1)</script>")).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "<b>pkg</b>" })).toBeInTheDocument();
+  });
+
+  it("does not build a javascript: link from an advisory id", () => {
+    renderDrawer({
+      vulnerabilities: [
+        { id: "javascript:alert(1)", severity: "low", summary: "s", fixedVersion: null },
+      ],
+    });
+    const href = screen.getByRole("link", { name: "javascript:alert(1)" }).getAttribute("href");
+    expect(href?.startsWith("https://osv.dev/vulnerability/")).toBe(true);
+  });
+});

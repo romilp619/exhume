@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+import type { ScanResult } from "@/lib/types";
+
+import { HauntedExampleButton } from "./HauntedExampleButton";
+import { PackageJsonUpload } from "./PackageJsonUpload";
+import { RepoUrlForm } from "./RepoUrlForm";
+import { postScan, type ScanOutcome, type ScanRequest } from "./scan-client";
+
+/** Text shown while a scan runs (Req 13.5). */
+export const PROGRESS_TEXT = "Digging up your dependencies…";
+
+/** Shown when the repository field is submitted empty. No request is sent. */
+export const EMPTY_REPO_URL_MESSAGE =
+  "Enter a GitHub repository URL, for example https://github.com/owner/repo";
+
+export type ScanFormProps = {
+  /** Called with the Scan_Result when a scan succeeds. */
+  onResult: (result: ScanResult) => void;
+  /**
+   * Sends the request and resolves to an outcome. Defaults to `postScan`, which
+   * posts to this app's `/api/scan`. Must not throw.
+   */
+  scan?: (request: ScanRequest) => Promise<ScanOutcome>;
+};
+
+/**
+ * The Scan_Form: repository URL field, package.json upload, and the haunted
+ * example button. Owns the pending and error state. On any failure it shows a
+ * plain-text message and leaves what the user entered untouched (Req 14.7, 19.7).
+ */
+export function ScanForm({ onResult, scan = postScan }: ScanFormProps) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inFlight = useRef(false);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  async function run(request: ScanRequest): Promise<void> {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setError(null);
+    setPending(true);
+
+    let outcome: ScanOutcome;
+    try {
+      outcome = await scan(request);
+    } catch {
+      outcome = { ok: false, status: 0, message: "Something went wrong while scanning, please try again" };
+    } finally {
+      inFlight.current = false;
+    }
+
+    if (!mounted.current) return;
+    setPending(false);
+    if (outcome.ok) {
+      onResult(outcome.result);
+    } else {
+      setError(outcome.message);
+    }
+  }
+
+  function handleRepoUrl(repoUrl: string): void {
+    if (repoUrl.trim() === "") {
+      setError(EMPTY_REPO_URL_MESSAGE);
+      return;
+    }
+    void run({ kind: "repo", repoUrl });
+  }
+
+  return (
+    <section
+      aria-labelledby="scan-form-heading"
+      aria-busy={pending}
+      className="space-y-6 rounded-lg border border-zinc-700 bg-zinc-900/70 p-6"
+    >
+      <div>
+        <h2 id="scan-form-heading" className="text-xl font-bold text-orange-400">
+          Dig up your dependencies
+        </h2>
+        <p className="mt-1 text-sm text-zinc-300">
+          Scan a public GitHub repository or upload a package.json to see which dependencies are
+          dead, at risk, or healthy.
+        </p>
+      </div>
+
+      <RepoUrlForm onSubmit={handleRepoUrl} disabled={pending} />
+
+      <p className="text-center text-xs uppercase tracking-widest text-zinc-500">or</p>
+
+      <PackageJsonUpload
+        onSubmit={(file) => void run({ kind: "upload", file })}
+        disabled={pending}
+      />
+
+      <p className="text-center text-xs uppercase tracking-widest text-zinc-500">or</p>
+
+      <div className="flex justify-center">
+        <HauntedExampleButton onClick={() => void run({ kind: "example" })} disabled={pending} />
+      </div>
+
+      <div role="status" aria-live="polite" className="min-h-6 text-sm text-orange-200">
+        {pending ? PROGRESS_TEXT : null}
+      </div>
+
+      {error !== null ? (
+        <p
+          role="alert"
+          className="rounded-md border border-red-400 bg-red-950 px-3 py-2 text-sm text-red-100"
+        >
+          {error}
+        </p>
+      ) : null}
+    </section>
+  );
+}

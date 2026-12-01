@@ -78,7 +78,7 @@ Scope notes:
 - **Death_Certificate_View**: The accessible side drawer on the Graveyard_Page that shows one full Death_Certificate.
 - **Haunted_Example_Button**: The "Try a haunted example" button on the Scan_Form.
 - **Haunted_Example_Manifest**: The `package.json` bundled with Exhume whose exact contents are listed in Requirement 18.
-- **Haunted_Example_Fixture**: A recorded set of npm registry, npm downloads API, OSV.dev, and GitHub REST API responses for every Dependency in the Haunted_Example_Manifest, captured from the live services on 30 Nov 2026, stored together with its capture time.
+- **Haunted_Example_Fixture**: A recorded set of npm registry, npm downloads API, OSV.dev, and GitHub REST API responses for every Dependency in the Haunted_Example_Manifest, captured from the live services on 1 Dec 2026, stored together with its capture time.
 - **Fixture_Transport**: The test double that replaces network access for every API_Client in tests and serves responses from the Haunted_Example_Fixture.
 - **Fixture_Check**: The test that inspects the recorded contents of the Haunted_Example_Fixture itself, separately from the verdict assertions, so that a faulty re-recording fails with a named cause.
 
@@ -377,8 +377,8 @@ Scope notes:
 3. THE Haunted_Example_Manifest SHALL declare exactly these `dependencies` with these specifiers: `request` `2.88.2`, `left-pad` `1.3.0`, `node-uuid` `1.4.8`, `querystring` `0.2.1`, `har-validator` `5.1.5`, `lodash` `4.17.15`, `minimist` `1.2.0`, `express` `4.17.1`, `moment` `2.29.1`, `axios` `0.21.0`, `react` `^19.0.0`, and `zod` `^4.0.0`.
 4. THE Haunted_Example_Manifest SHALL declare exactly these `devDependencies` with these specifiers: `tslint` `6.1.3` and `node-sass` `9.0.0`.
 5. THE Scan_API SHALL read the Haunted_Example_Manifest from a file bundled with Exhume and accept no user-supplied path or content for the Haunted_Example_Button request.
-6. THE Haunted_Example_Fixture SHALL contain the npm registry metadata, npm weekly download counts, OSV.dev responses, and GitHub Repo_Lookup responses, including redirect responses such as `stevemao/left-pad` to `left-pad/left-pad`, recorded on 30 Nov 2026 for every Dependency in the Haunted_Example_Manifest.
-7. THE Haunted_Example_Fixture SHALL pin the versions that the caret ranges `react` `^19.0.0` and `zod` `^4.0.0` resolved to on 30 Nov 2026 through the recorded npm registry metadata.
+6. THE Haunted_Example_Fixture SHALL contain the npm registry metadata, npm weekly download counts, OSV.dev responses, and GitHub Repo_Lookup responses, including redirect responses such as `stevemao/left-pad` to `left-pad/left-pad`, recorded on 1 Dec 2026 for every Dependency in the Haunted_Example_Manifest.
+7. THE Haunted_Example_Fixture SHALL pin the versions that the caret ranges `react` `^19.0.0` and `zod` `^4.0.0` resolved to on 1 Dec 2026 through the recorded npm registry metadata.
 8. WHEN the Haunted_Example_Manifest is scanned in tests, THE Fixture_Transport SHALL serve every API_Client response from the Haunted_Example_Fixture and send no live network request.
 9. IF an API_Client requests a response that the Haunted_Example_Fixture does not contain, THEN THE Fixture_Transport SHALL fail the test with an error that names the missing request.
 10. WHEN the Haunted_Example_Manifest is scanned against the Haunted_Example_Fixture, THE Scan_Orchestrator SHALL use the capture time of the Haunted_Example_Fixture as the Scan_Time.
@@ -391,7 +391,7 @@ Scope notes:
 
 #### Notes
 
-- Recorded facts, verified live on 30 Nov 2026 (informative, explains the expected verdicts): `lodash` was last published 242 days before the capture time and `moment` 76 days before, so neither is past the Stale_Publish_Threshold. `minimist` was last published about 1,374 days before the capture time, which is past the Stale_Publish_Threshold, but every recorded `minimist` advisory has a fixed version, so the `dead` condition of Requirement 12, criterion 3 does not apply and `minimist` stays `at-risk`. The verdict assertions in criteria 11 to 13 are the requirement; no exact Dead_Score is required.
+- Recorded facts, verified live on 1 Dec 2026 (informative, explains the expected verdicts): `lodash` was last published 243 days before the capture time and `moment` 77 days before, so neither is past the Stale_Publish_Threshold. `minimist` was last published about 1,375 days before the capture time, which is past the Stale_Publish_Threshold, but every recorded `minimist` advisory has a fixed version, so the `dead` condition of Requirement 12, criterion 3 does not apply and `minimist` stays `at-risk`. The verdict assertions in criteria 11 to 13 are the requirement; no exact Dead_Score is required.
 - Live drift: the Haunted_Example_Button scans live data from the external APIs, so its verdicts may drift from the Haunted_Example_Fixture over time. The recorded test against the Haunted_Example_Fixture is the reference for expected verdicts.
 
 ### Requirement 19: Limit scan requests per client
