@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Test guard",
+      "trigger": "Stop",
+      "description": "When the agent finishes a turn, run the Vitest suite once and fix any failing tests without changing the spec's requirements.",
+      "action": {
+        "type": "agent",
+        "prompt": "Test guard hook. First check whether package.json exists at the workspace root. If it does not, do nothing and end your turn without comment.\n\nIf it exists, run `npx vitest --run` once (never watch mode). If every test passes, reply with one line saying so and stop.\n\nIf any test fails:\n1. List each failing test as `file > test name: reason` (the assertion or error message, shortened).\n2. Fix the failures. The requirements in .kiro/specs/*/requirements.md and the rules in .kiro/steering/ are fixed: change the implementation to satisfy them. Do not delete, skip (.skip/.todo), or weaken tests or assertions to make them pass. Only edit a test when the test itself contradicts the spec, and say so explicitly.\n3. Re-run `npx vitest --run` to confirm. If a failure cannot be fixed without changing a requirement, stop and report it instead of guessing."
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Security reviewer",
+      "trigger": "Stop",
+      "description": "When the agent finishes a turn, review changed files in app/, lib/ and components/ against the security rules in tech.md and report violations with file and line.",
+      "action": {
+        "type": "agent",
+        "prompt": "Security reviewer hook. Find the files changed in app/, lib/ and components/ by running `git status --porcelain -- app lib components` (this covers staged, unstaged and untracked files). If there are none, do nothing and end your turn without comment.\n\nReview only those files against the rules in .kiro/steering/tech.md. Check for:\n1. `eval`, `new Function`, `vm` with untrusted code, or dynamic `require`/`import` of user-supplied names.\n2. `dangerouslySetInnerHTML`.\n3. Secrets in code (hardcoded tokens, keys, passwords), secrets read outside lib/env.ts, any `NEXT_PUBLIC_` variable holding a secret, and secrets written to logs or error messages.\n4. Any `fetch` call without `signal: AbortSignal.timeout(ms)` (a combined signal via AbortSignal.any that includes a timeout is fine).\n5. Package names or versions placed in API URLs without `encodeURIComponent` (or an equivalent encoding helper). Note that scoped names like @scope/name must be encoded too.\n\nReport each violation as `path:line - rule - short explanation`, one per line. If there are no violations, reply with one line saying the changed files passed. This is a review only: do not edit files unless the user asks."
+      }
+    }
+  ]
+}

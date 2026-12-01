@@ -40,23 +40,23 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Reject inputs over 200 characters, non-`https` schemes, other hosts, ports, credentials, query strings, fragments, percent-encoding, and extra path segments, each with a plain-text reason
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7_
 
-  - [ ]* 2.2 Write property test for well-formed URLs in `lib/parsers/repo-url.prop.test.ts`
+  - [ ] 2.2 Write property test for well-formed URLs in `lib/parsers/repo-url.prop.test.ts`
     - **Property 1: Well-formed GitHub URLs are accepted with the right owner and repo**
     - **Validates: Requirements 1.1**
 
-  - [ ]* 2.3 Write property test for component rules
+  - [ ] 2.3 Write property test for component rules
     - **Property 2: Component rules decide acceptance**
     - **Validates: Requirements 1.2, 1.3, 1.4**
 
-  - [ ]* 2.4 Write property test for the canonical round-trip
+  - [ ] 2.4 Write property test for the canonical round-trip
     - **Property 3: Canonical round-trip**
     - **Validates: Requirements 1.7**
 
-  - [ ]* 2.5 Write property test for validator totality
+  - [ ] 2.5 Write property test for validator totality
     - **Property 4: Validator totality**
     - **Validates: Requirements 1.6, 1.5**
 
-  - [ ]* 2.6 Write unit tests in `lib/parsers/repo-url.test.ts`
+  - [ ] 2.6 Write unit tests in `lib/parsers/repo-url.test.ts`
     - 200 vs 201 character boundary, `.git/` suffix, each disallowed component (port, credentials, query, fragment, `%2e`, `/tree/main`)
     - _Requirements: 1.4, 1.5_
 
@@ -65,15 +65,15 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Total function; unscoped rules (1–214 chars, no leading `.` or `_`, no leading/trailing whitespace, URL-safe characters only), scoped `@<scope>/<name>` rules with a 214-char total, legacy uppercase accepted
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
 
-  - [ ]* 3.2 Write property test for name validity rules in `lib/validation/package-name.prop.test.ts`
+  - [ ] 3.2 Write property test for name validity rules in `lib/validation/package-name.prop.test.ts`
     - **Property 10: Name validity rules (scoped and unscoped)**
     - **Validates: Requirements 5.1, 5.2, 5.3**
 
-  - [ ]* 3.3 Write property test for name validator totality
+  - [ ] 3.3 Write property test for name validator totality
     - **Property 11: Name validator totality**
     - **Validates: Requirements 5.4**
 
-  - [ ]* 3.4 Write unit tests in `lib/validation/package-name.test.ts`
+  - [ ] 3.4 Write unit tests in `lib/validation/package-name.test.ts`
     - 214/215-char boundaries, `@scope/` with empty name, `__proto__`, legacy uppercase names such as `JSONStream`
     - _Requirements: 5.1, 5.2, 5.3_
 
@@ -81,7 +81,7 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Reject bytes over 512 KiB with a message naming the 512 KiB limit, empty input with "The uploaded file is empty", and invalid UTF-8 (`TextDecoder` with `fatal: true`) with a plain-text reason; return the decoded text on success
     - _Requirements: 2.4, 3.2, 3.3, 3.4_
 
-  - [ ]* 3.6 Write unit tests in `lib/validation/upload.test.ts`
+  - [ ] 3.6 Write unit tests in `lib/validation/upload.test.ts`
     - Exactly 512 KiB accepted, 512 KiB + 1 rejected, empty, invalid UTF-8 byte sequences, valid multi-byte UTF-8
     - _Requirements: 3.2, 3.3, 3.4_
 
@@ -92,27 +92,27 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Merge a name declared in both fields into one Dependency with both kinds and both specifiers
     - _Requirements: 2.6, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8, 4.9_
 
-  - [ ]* 4.2 Write property test for parser totality in `lib/parsers/package-json.prop.test.ts`
+  - [ ] 4.2 Write property test for parser totality in `lib/parsers/package-json.prop.test.ts`
     - **Property 5: Parser totality**
     - **Validates: Requirements 4.8, 4.2, 4.3, 4.4**
 
-  - [ ]* 4.3 Write property test for valid entries
+  - [ ] 4.3 Write property test for valid entries
     - **Property 6: Valid entries become Dependencies**
     - **Validates: Requirements 4.1**
 
-  - [ ]* 4.4 Write property test for invalid entries
+  - [ ] 4.4 Write property test for invalid entries
     - **Property 7: Invalid entries become Rejected_Entries**
     - **Validates: Requirements 4.5, 4.6**
 
-  - [ ]* 4.5 Write property test for the dependency count invariant
+  - [ ] 4.5 Write property test for the dependency count invariant
     - **Property 8: Dependency count invariant**
     - **Validates: Requirements 4.9**
 
-  - [ ]* 4.6 Write property test for the dual-kind merge
+  - [ ] 4.6 Write property test for the dual-kind merge
     - **Property 9: Dual-kind merge**
     - **Validates: Requirements 4.7**
 
-  - [ ]* 4.7 Write unit tests in `lib/parsers/package-json.test.ts`
+  - [ ] 4.7 Write unit tests in `lib/parsers/package-json.test.ts`
     - Exact error messages for invalid JSON, top-level array/string/null, `dependencies: []`; `__proto__` key handling; manifest with no dependency fields
     - _Requirements: 4.2, 4.3, 4.4_
 
@@ -123,11 +123,11 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - `selectSpecifier` picks the `runtime` specifier when a Dependency has both kinds
     - _Requirements: 6.1, 6.2, 6.4, 6.5_
 
-  - [ ]* 5.2 Write property test for highest-match resolution in `lib/parsers/specifier.prop.test.ts`
+  - [ ] 5.2 Write property test for highest-match resolution in `lib/parsers/specifier.prop.test.ts`
     - **Property 13: Resolved version is the highest match**
     - **Validates: Requirements 6.1, 6.2**
 
-  - [ ]* 5.3 Write unit tests in `lib/parsers/specifier.test.ts`
+  - [ ] 5.3 Write unit tests in `lib/parsers/specifier.test.ts`
     - Each non-registry form, dist-tag `latest`/`next`, invalid range, runtime-over-dev precedence
     - _Requirements: 6.1, 6.4, 6.5_
 
@@ -136,7 +136,7 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Revalidate the result by running `validateRepoUrl(canonicalRepoUrl(ref))`; return `null` for absent, malformed, or non-`github.com` URLs (caller records `not_applicable`)
     - _Requirements: 7.5, 7.6_
 
-  - [ ]* 5.5 Write property test for repository URL extraction in `lib/parsers/npm-repository.prop.test.ts`
+  - [ ] 5.5 Write property test for repository URL extraction in `lib/parsers/npm-repository.prop.test.ts`
     - **Property 15: npm repository URL extraction**
     - **Validates: Requirements 7.5, 7.6**
 
@@ -147,11 +147,11 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - `riskierOrEqual(a, b)` implements the Riskier_Or_Equal order from the glossary
     - _Requirements: 7.9, 7.10, 7.12, 7.13, 11.7, 12.6_
 
-  - [ ]* 6.2 Write unit tests in `lib/scoring/signals.test.ts`
+  - [ ] 6.2 Write unit tests in `lib/scoring/signals.test.ts`
     - Day counts across the injected Scan_Time, Highest_Known_Severity with mixed `unknown` advisories, deprecation unknown when `latest` is missing, timed-out sources yield unknown signals
     - _Requirements: 7.12, 7.13, 11.7_
 
-  - [ ]* 6.3 Create shared fast-check arbitraries in `lib/scoring/risk-signals.arbitraries.ts`
+  - [ ] 6.3 Create shared fast-check arbitraries in `lib/scoring/risk-signals.arbitraries.ts`
     - `arbKnown`, `arbRiskSignals`, `arbRiskierThan(a)` that raises one or more fields along the risk order, a generator whose weight sum exceeds 100, and a generator toggling `deprecated` among true/false/unknown with `versionDeprecated` true
     - Include a sanity check that every generated pair satisfies `riskierOrEqual`
     - _Requirements: 11.3, 12.7_
@@ -163,39 +163,39 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - `listUnknownSignals` returns the names of unknown signals for the "Not checked" list
     - _Requirements: 11.1, 11.2, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10, 11.11, 11.12, 11.13, 11.14, 11.15, 11.16, 11.17, 11.18, 11.19, 11.20, 11.21, 11.22, 11.23_
 
-  - [ ]* 7.2 Write property test for score bounds in `lib/scoring/score.prop.test.ts`
+  - [ ] 7.2 Write property test for score bounds in `lib/scoring/score.prop.test.ts`
     - **Property 28: Score is a bounded integer**
     - **Validates: Requirements 11.1**
 
-  - [ ]* 7.3 Write property test for score determinism
+  - [ ] 7.3 Write property test for score determinism
     - **Property 29: Score determinism**
     - **Validates: Requirements 11.2**
 
-  - [ ]* 7.4 Write property test for score monotonicity
+  - [ ] 7.4 Write property test for score monotonicity
     - **Property 30: Score monotonicity**
     - **Validates: Requirements 11.3**
 
-  - [ ]* 7.5 Write property test for the capped weight-table sum
+  - [ ] 7.5 Write property test for the capped weight-table sum
     - **Property 31: Dead_Score equals the capped weight-table sum**
     - **Validates: Requirements 11.9, 11.10, 11.13, 11.14, 11.15, 11.16, 11.17, 11.18, 11.19, 11.20, 11.21, 11.23**
 
-  - [ ]* 7.6 Write property test for non-stacking deprecation weights
+  - [ ] 7.6 Write property test for non-stacking deprecation weights
     - **Property 32: Version-deprecation weight does not stack with package deprecation**
     - **Validates: Requirements 11.11, 11.12**
 
-  - [ ]* 7.7 Write property test for score reasons
+  - [ ] 7.7 Write property test for score reasons
     - **Property 33: Score implies reasons**
     - **Validates: Requirements 11.6, 11.5, 11.22**
 
-  - [ ]* 7.8 Write property test for unknown-signal neutrality
+  - [ ] 7.8 Write property test for unknown-signal neutrality
     - **Property 34: Unknown signals are neutral to the score**
     - **Validates: Requirements 11.7**
 
-  - [ ]* 7.9 Write property test for unknown-signal reporting
+  - [ ] 7.9 Write property test for unknown-signal reporting
     - **Property 35: Unknown signals are reported**
     - **Validates: Requirements 11.8**
 
-  - [ ]* 7.10 Write unit tests in `lib/scoring/score.test.ts`
+  - [ ] 7.10 Write unit tests in `lib/scoring/score.test.ts`
     - All-unknown and all-least-risky baselines give 0 with no reasons; tier boundaries 364/365, 729/730, 1459/1460 days; 99/100 downloads; 0/1/2 maintainers; cap at 100 with all reasons kept; exact reason text
     - _Requirements: 11.4, 11.17, 11.18, 11.19, 11.20, 11.21, 11.22, 11.23_
 
@@ -203,69 +203,69 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
   - [ ] 8.1 Implement `classify` in `lib/scoring/classify.ts`
     - Evaluate the design's decision order top to bottom: dead conditions (Package_Deprecated, archived, score ≥ 70, unfixed vuln with days since publish ≥ 730) before the at-risk conditions (version-only deprecation, score 30–69, any vulnerability), else `healthy`
     - Unknown signals satisfy no condition; return a non-empty plain-text reason naming the condition
-    - Take an optional `latestVersion` argument used only in the reason text "This version is deprecated, upgrade to <latest>"; it never affects the verdict
+    - Take an optional `latestVersion` argument used only in the reason text "This version is deprecated, upgrade to <latest>"; when it is omitted the reason is "This version is deprecated, upgrade to the latest version"; it never affects the verdict
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.8, 12.9, 12.10_
 
-  - [ ]* 8.2 Write property test for classifier totality in `lib/scoring/classify.prop.test.ts`
+  - [ ] 8.2 Write property test for classifier totality in `lib/scoring/classify.prop.test.ts`
     - **Property 36: Classifier totality and reason**
     - **Validates: Requirements 12.1, 12.8**
 
-  - [ ]* 8.3 Write property test for dead by deprecation, archive, or score
+  - [ ] 8.3 Write property test for dead by deprecation, archive, or score
     - **Property 37: Dead by package deprecation, archive, or high score**
     - **Validates: Requirements 12.2**
 
-  - [ ]* 8.4 Write property test for dead by unfixed vulnerability on a stale package
+  - [ ] 8.4 Write property test for dead by unfixed vulnerability on a stale package
     - **Property 38: Dead by unfixed vulnerability on a stale package**
     - **Validates: Requirements 12.3**
 
-  - [ ]* 8.5 Write property test for the at-risk/healthy partition
+  - [ ] 8.5 Write property test for the at-risk/healthy partition
     - **Property 39: At-risk and healthy partition**
     - **Validates: Requirements 12.4, 12.5**
 
-  - [ ]* 8.6 Write property test for version-only deprecation
+  - [ ] 8.6 Write property test for version-only deprecation
     - **Property 40: At-risk on version-only deprecation with upgrade reason**
     - **Validates: Requirements 12.4, 12.9**
 
-  - [ ]* 8.7 Write property test for dead precedence
+  - [ ] 8.7 Write property test for dead precedence
     - **Property 41: Dead takes precedence over version-only deprecation**
     - **Validates: Requirements 12.10**
 
-  - [ ]* 8.8 Write property test for unknown signals in classification
+  - [ ] 8.8 Write property test for unknown signals in classification
     - **Property 42: Unknown signals satisfy no condition**
     - **Validates: Requirements 12.6**
 
-  - [ ]* 8.9 Write property test for classifier monotonicity
+  - [ ] 8.9 Write property test for classifier monotonicity
     - **Property 43: Classifier monotonicity**
     - **Validates: Requirements 12.7**
 
-  - [ ]* 8.10 Write unit tests in `lib/scoring/classify.test.ts`
-    - Score boundaries 29/30, 69/70; days 729/730 with an unfixed vuln; archived plus version-only deprecation is `dead`; exact upgrade reason text
+  - [ ] 8.10 Write unit tests in `lib/scoring/classify.test.ts`
+    - Score boundaries 29/30, 69/70; days 729/730 with an unfixed vuln; archived plus version-only deprecation is `dead`; exact upgrade reason text with and without `latestVersion`
     - _Requirements: 12.2, 12.3, 12.4, 12.9, 12.10_
 
 - [ ] 9. Implement summary, data-gap, and ordering helpers
   - [ ] 9.1 Implement `buildSummary`, `collectDataGaps`, and `sortCertificates` in `lib/summary.ts`
     - `buildSummary` computes `SummaryTotals`, with `vulnerabilityTotalIsMinimum` true when any certificate's OSV source is not `ok`
     - `collectDataGaps` emits one `DataGap` per distinct source and cause with the affected count, excluding `ok` and `not_applicable`
-    - `sortCertificates` orders by `VERDICT_RANK` descending, then Dead_Score descending, then name ascending
+    - `sortCertificates` orders by `VERDICT_RANK` descending, then Dead_Score descending, then name ascending, returning a new array without mutating the input
     - _Requirements: 14.1, 15.5, 16.1, 16.2, 16.3, 16.4, 16.5_
 
-  - [ ]* 9.2 Write property test for data-gap notices in `lib/summary.prop.test.ts`
+  - [ ] 9.2 Write property test for data-gap notices in `lib/summary.prop.test.ts`
     - **Property 45: Data gaps produce notices**
     - **Validates: Requirements 14.1**
 
-  - [ ]* 9.3 Write property test for the verdict partition
+  - [ ] 9.3 Write property test for the verdict partition
     - **Property 46: Verdict counts partition the certificates**
     - **Validates: Requirements 16.2**
 
-  - [ ]* 9.4 Write property test for the total dependency count
+  - [ ] 9.4 Write property test for the total dependency count
     - **Property 47: Total dependency count invariant**
     - **Validates: Requirements 16.3**
 
-  - [ ]* 9.5 Write property test for summary totals
+  - [ ] 9.5 Write property test for summary totals
     - **Property 48: Summary totals are correct**
     - **Validates: Requirements 16.1, 16.5**
 
-  - [ ]* 9.6 Write unit tests in `lib/summary.test.ts`
+  - [ ] 9.6 Write unit tests in `lib/summary.test.ts`
     - `sortCertificates` on a mixed set with ties on score; empty result; minimum-label flag
     - _Requirements: 15.5, 16.5_
 
@@ -275,15 +275,15 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - `clientKeyFromHeaders` returns the trimmed first `x-forwarded-for` entry, or one shared key when the IP cannot be determined
     - _Requirements: 19.2, 19.3, 19.5, 19.6_
 
-  - [ ]* 10.2 Write property test for the window allow invariant in `lib/rate-limit.prop.test.ts`
+  - [ ] 10.2 Write property test for the window allow invariant in `lib/rate-limit.prop.test.ts`
     - **Property 49: Window allow invariant**
     - **Validates: Requirements 19.3**
 
-  - [ ]* 10.3 Write property test for window eviction
+  - [ ] 10.3 Write property test for window eviction
     - **Property 50: Window eviction**
     - **Validates: Requirements 19.6**
 
-  - [ ]* 10.4 Write unit tests in `lib/rate-limit.test.ts`
+  - [ ] 10.4 Write unit tests in `lib/rate-limit.test.ts`
     - 10 allowed then the 11th denied; request exactly 60 s old is evicted; missing header uses the shared key; separate IPs count independently
     - _Requirements: 19.3, 19.5, 19.6_
 
@@ -302,15 +302,15 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Consult the cache before the network and write only `ok`/`not_found` results
     - _Requirements: 10.1, 10.2, 10.3, 10.4, 10.6, 10.7, 10.8_
 
-  - [ ]* 12.3 Write property test for wrapper totality in `lib/clients/http.prop.test.ts`
+  - [ ] 12.3 Write property test for wrapper totality in `lib/clients/http.prop.test.ts`
     - **Property 18: Client wrapper totality**
     - **Validates: Requirements 10.4, 10.2, 10.3**
 
-  - [ ]* 12.4 Write property test for the cache policy in `lib/clients/cache.prop.test.ts`
+  - [ ] 12.4 Write property test for the cache policy in `lib/clients/cache.prop.test.ts`
     - **Property 19: Cache policy**
     - **Validates: Requirements 10.7, 10.6**
 
-  - [ ]* 12.5 Write unit tests in `lib/clients/http.test.ts`
+  - [ ] 12.5 Write unit tests in `lib/clients/http.test.ts`
     - 403 without the rate-limit header is `error`; expired entries refetch; a timeout using fake timers resolves to `timeout`
     - _Requirements: 10.1, 10.2, 10.3, 10.6_
 
@@ -321,15 +321,15 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Expose the client through a factory that takes the injected transport
     - _Requirements: 5.5, 7.1, 7.3, 7.4, 7.5, 7.7, 7.8_
 
-  - [ ]* 13.2 Write property test for last publish in `lib/clients/npm-registry.prop.test.ts`
+  - [ ] 13.2 Write property test for last publish in `lib/clients/npm-registry.prop.test.ts`
     - **Property 16: Last publish is the most recent**
     - **Validates: Requirements 7.1**
 
-  - [ ]* 13.3 Write property test for deprecation extraction (`parsePackument` composed with `deriveDeprecation`)
+  - [ ] 13.3 Write property test for deprecation extraction (`parsePackument` composed with `deriveDeprecation`)
     - **Property 17: Package and version deprecation extraction**
     - **Validates: Requirements 7.2, 7.8, 7.9, 7.10, 7.12, 7.13**
 
-  - [ ]* 13.4 Write unit tests in `lib/clients/npm-registry.test.ts`
+  - [ ] 13.4 Write unit tests in `lib/clients/npm-registry.test.ts`
     - Field mapping from a sample packument, 404 → `not_found`, scoped-name URL encoding, empty `deprecated` string treated as not deprecated
     - _Requirements: 7.3, 7.4, 7.7, 7.9_
 
@@ -340,19 +340,19 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Find the affected range that contains the Resolved_Version (`introduced`/`fixed`/`last_affected` events compared with `semver`); `fixedVersion` is that range's `fixed` event, or `null` when there is none
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5_
 
-  - [ ]* 14.2 Write property test for advisory mapping in `lib/clients/osv.prop.test.ts`
+  - [ ] 14.2 Write property test for advisory mapping in `lib/clients/osv.prop.test.ts`
     - **Property 21: Advisory mapping**
     - **Validates: Requirements 8.2**
 
-  - [ ]* 14.3 Write property test for fixed-version extraction
+  - [ ] 14.3 Write property test for fixed-version extraction
     - **Property 22: Fixed-version extraction**
     - **Validates: Requirements 8.3, 8.4**
 
-  - [ ]* 14.4 Write property test for severity mapping
+  - [ ] 14.4 Write property test for severity mapping
     - **Property 23: Severity mapping**
     - **Validates: Requirements 8.5**
 
-  - [ ]* 14.5 Write unit tests in `lib/clients/osv.test.ts`
+  - [ ] 14.5 Write unit tests in `lib/clients/osv.test.ts`
     - Request body shape, empty response, `last_affected`-only range, multiple ranges where only one contains the version
     - _Requirements: 8.1, 8.3, 8.4, 8.6_
 
@@ -368,32 +368,32 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Owner and repo are URL-encoded; the token comes from the caller (`getGithubToken()`), never from `process.env` inside the client
     - _Requirements: 2.1, 2.5, 2.7, 2.8, 2.10, 2.12, 5.5, 9.1, 9.2, 9.5, 9.6, 9.8, 9.10, 9.11, 9.12, 9.13, 9.14, 9.15, 9.16, 10.1_
 
-  - [ ]* 15.3 Create a counting transport test helper in `lib/clients/counting-transport.ts`
+  - [ ] 15.3 Create a counting transport test helper in `lib/clients/counting-transport.ts`
     - Scripted responses per URL (including redirect chains with `Location` headers); records each request's method, URL, and whether it carried `Authorization`
     - _Requirements: 9.2, 9.16, 10.5_
 
-  - [ ]* 15.4 Write property test for the redirect policy over both chains in `lib/clients/github.prop.test.ts`
+  - [ ] 15.4 Write property test for the redirect policy over both chains in `lib/clients/github.prop.test.ts`
     - Cover the pure `isAllowedGithubUrl` and generated 301/302/307 chains for both `lookupRepo` and `fetchRootManifest`
     - **Property 25: Redirect policy — allowlist, hop limit, and allowed-hop following, over both chains**
     - **Validates: Requirements 9.10, 9.11, 9.12, 9.15, 2.7, 2.8, 2.10**
 
-  - [ ]* 15.5 Write property test for token scoping
+  - [ ] 15.5 Write property test for token scoping
     - **Property 26: The token is attached only to allowlist-passing URLs**
     - **Validates: Requirements 9.16**
 
-  - [ ]* 15.6 Write property test for per-repository dedupe
+  - [ ] 15.6 Write property test for per-repository dedupe
     - **Property 24: One Repo_Lookup per repository**
     - **Validates: Requirements 9.2, 9.14**
 
-  - [ ]* 15.7 Write unit tests in `lib/clients/github.test.ts`
+  - [ ] 15.7 Write unit tests in `lib/clients/github.test.ts`
     - Auth header present/absent by token; rate-limit exhaustion halts further requests; repo 404 → `not_found`; the 5-second deadline is shared across hops (fake timers); `stevemao/left-pad` → `left-pad/left-pad` redirect resolves and dedupes; each `fetchRootManifest` outcome
     - _Requirements: 2.7, 2.9, 2.11, 2.12, 9.5, 9.6, 9.8, 9.9, 9.13, 9.14_
 
-  - [ ]* 15.8 Write property test for request URL encoding in `lib/clients/request-urls.prop.test.ts`
+  - [ ] 15.8 Write property test for request URL encoding in `lib/clients/request-urls.prop.test.ts`
     - **Property 12: Request URLs encode names and versions**
     - **Validates: Requirements 5.5**
 
-  - [ ]* 15.9 Write property test for secret handling in `lib/clients/secrets.prop.test.ts`
+  - [ ] 15.9 Write property test for secret handling in `lib/clients/secrets.prop.test.ts`
     - Spy on `console` methods, capture error values and cache keys while running the clients with a generated token
     - **Property 20: Secrets never leak into keys, logs, or errors**
     - **Validates: Requirements 10.8**
@@ -415,19 +415,19 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Return `ScanResult` with sorted certificates, `buildSummary`, `collectDataGaps`, and `scanTime`; keep no module-level copy
     - _Requirements: 5.6, 6.1, 6.2, 6.3, 6.4, 6.5, 7.6, 7.7, 7.11, 8.1, 9.1, 9.2, 9.8, 9.9, 10.5, 11.8, 12.8, 12.9, 13.1, 13.2, 13.3, 13.4, 13.6, 14.6_
 
-  - [ ]* 17.3 Write property test for non-registry specifiers in `lib/scan.prop.test.ts`
+  - [ ] 17.3 Write property test for non-registry specifiers in `lib/scan.prop.test.ts`
     - **Property 14: Non-registry specifiers are unscanned**
     - **Validates: Requirements 6.4**
 
-  - [ ]* 17.4 Write property test for request dedupe across sources
+  - [ ] 17.4 Write property test for request dedupe across sources
     - **Property 27: One request per source per name and version**
     - **Validates: Requirements 10.5, 10.1**
 
-  - [ ]* 17.5 Write property test for one outcome per dependency
+  - [ ] 17.5 Write property test for one outcome per dependency
     - **Property 44: One outcome per dependency**
     - **Validates: Requirements 13.4**
 
-  - [ ]* 17.6 Write integration tests in `lib/scan.test.ts` with mock clients
+  - [ ] 17.6 Write integration tests in `lib/scan.test.ts` with mock clients
     - Never-resolving mocks return by the deadline with `timeout` sources (fake timers); fetches run concurrently; GitHub rate limiting propagates to later dependencies; no-match falls back to the latest version for OSV; runtime specifier wins; mixed failures still produce every certificate
     - _Requirements: 6.3, 6.5, 9.8, 13.1, 13.2, 13.3, 14.6_
 
@@ -449,7 +449,7 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Export only `POST` (built from `createScanHandler` with the real dependencies and a module-level rate limiter) and `runtime = "nodejs"`; include `lib/haunted-example.json` in the deployment output if file tracing misses it
     - _Requirements: 19.1, 19.6_
 
-  - [ ]* 18.4 Write integration tests in `app/api/scan/handler.test.ts`
+  - [ ] 18.4 Write integration tests in `app/api/scan/handler.test.ts`
     - Invalid input makes zero external requests; 11th request returns 429 with the exact message and no external call; mixed request kinds share one count; missing IP uses the shared key
     - Both 404 disambiguation branches, and the fallback lookup warms the alias map; Req 2.5, 2.9, 2.11, 2.13 messages; 512 KiB fetched manifest; 300 vs 301 dependencies; haunted request ignores a supplied body; thrown orchestrator error yields the generic message; no result retained in module state
     - _Requirements: 1.8, 1.9, 2.2, 2.3, 2.4, 2.5, 2.9, 2.11, 2.13, 3.1, 3.6, 4.10, 13.6, 14.7, 18.5, 19.1, 19.2, 19.4, 19.5_
@@ -488,19 +488,19 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - `"use client"`; hold `scanResult` in state, render the forms and, on success, the Graveyard on the same route without navigation
     - _Requirements: 15.1, 13.5, 14.7_
 
-  - [ ]* 20.7 Write component tests in `components/graveyard/Grave.test.tsx`
+  - [ ] 20.7 Write component tests in `components/graveyard/Grave.test.tsx`
     - Variant per verdict, name, verdict text, score, first reason, accessible name, "Incomplete data", and escaped markup in a reason
     - _Requirements: 14.4, 15.2, 15.3, 15.4, 15.8, 15.9, 15.10_
 
-  - [ ]* 20.8 Write component tests in `components/graveyard/DeathCertificateDrawer.test.tsx`
+  - [ ] 20.8 Write component tests in `components/graveyard/DeathCertificateDrawer.test.tsx`
     - Every field present; absolute and relative dates from an injected `scanTime`; osv.dev links; dialog role and name; focus moves in and stays trapped; Esc closes; deprecation message and vulnerability summary containing `<img onerror=...>` render as text with no injected element
     - _Requirements: 15.10, 17.2, 17.3, 17.4, 17.5, 17.6, 17.7, 17.8_
 
-  - [ ]* 20.9 Write component tests in `components/graveyard/Graveyard.test.tsx`
+  - [ ] 20.9 Write component tests in `components/graveyard/Graveyard.test.tsx`
     - Grave DOM order for a mixed result; keyboard activation opens the drawer; closing keeps the result and restores focus; summary totals and minimum label; one notice per source and cause including GitHub rate limiting; unscanned/rejected section; empty-manifest message
     - _Requirements: 4.11, 14.1, 14.2, 14.3, 15.5, 15.6, 15.7, 16.1, 16.4, 16.5, 17.1, 17.5, 17.9_
 
-  - [ ]* 20.10 Write component tests in `components/scan/ScanForm.test.tsx` and `app/page.test.tsx`
+  - [ ] 20.10 Write component tests in `components/scan/ScanForm.test.tsx` and `app/page.test.tsx`
     - Progress text while pending; error and 429 messages keep the input; haunted button label; results render on the same page with no navigation
     - _Requirements: 13.5, 14.7, 15.1, 18.1, 19.7_
 
@@ -520,11 +520,11 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - If the recording is not made on 30 Nov 2026, or the recorded data contradicts the facts in design.md, stop and ask the user before changing `captureTime` or the expected verdicts
     - _Requirements: 10.8, 18.6, 18.7_
 
-  - [ ]* 22.3 Write unit tests in `lib/__fixtures__/haunted-example/transport.test.ts`
+  - [ ] 22.3 Write unit tests in `lib/__fixtures__/haunted-example/transport.test.ts`
     - Recorded request served with its status and headers; an unrecorded request fails with an error naming it
     - _Requirements: 18.8, 18.9_
 
-  - [ ]* 22.4 Write a manifest content test in `lib/haunted-example.test.ts`
+  - [ ] 22.4 Write a manifest content test in `lib/haunted-example.test.ts`
     - Parsed manifest equals exactly the Req 18.3 and 18.4 entries
     - _Requirements: 18.3, 18.4_
 
@@ -542,15 +542,9 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
 
 ## Notes
 
-- Tasks marked with `*` are optional and can be skipped for a faster MVP. The haunted verdict test (22.5) and the Fixture_Check (22.6) are not optional because Requirements 18.10–18.16 require them.
+- All tasks are required, including every property test, unit test, integration test, and component test. No task is optional.
 - Each task references specific requirements; property sub-tasks name their design property number.
-- Small additions to design.md, made so the requirements can be met:
-  - `ScanResult.scanTime` lets the drawer show days before the scan (Req 17.3).
-  - `ManifestFetchResult` gains a `rate_limited` outcome so the route can return the Req 2.5 message.
-  - `classify` takes an optional `latestVersion` that only fills the upgrade reason text (Req 12.9).
-  - Summary, data-gap, and ordering helpers live in pure `lib/summary.ts`, so Properties 45–48 are tested in `lib/summary.prop.test.ts` instead of `lib/scan.prop.test.ts`.
-  - npm repository URL extraction lives in pure `lib/parsers/npm-repository.ts` (Property 15).
-  - The route logic lives in `app/api/scan/handler.ts` because Next.js route files may only export route fields; `route.ts` exports `POST`.
+- `ScanResult.scanTime`, the `rate_limited` Manifest_Fetch outcome, `classify`'s optional `latestVersion`, `lib/summary.ts`, `lib/parsers/npm-repository.ts`, and the `handler.ts`/`route.ts` split are specified in design.md.
 - Property tests in the same file are placed in separate waves of the dependency graph to avoid write conflicts.
 
 ## Task Dependency Graph

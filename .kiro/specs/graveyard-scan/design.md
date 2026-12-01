@@ -6,13 +6,13 @@ Graveyard Scan is the free diagnosis path of Exhume. A user pastes a public GitH
 
 The design follows the layering in `structure.md`:
 
-- **`app/`** holds the landing page (`app/page.tsx`) and the single route handler (`app/api/scan/route.ts`). The route handler is the trust boundary: it rate-limits, validates input, calls `lib/`, and returns a `Scan_Result`. It renders nothing itself.
+- **`app/`** holds the landing page (`app/page.tsx`) and the single scan endpoint. The endpoint's logic lives in `app/api/scan/handler.ts`, and `app/api/scan/route.ts` is a thin file that exports `POST` built from that handler. The handler is the trust boundary: it rate-limits, validates input, calls `lib/`, and returns a `Scan_Result`. It renders nothing itself.
 - **`components/`** renders the `Scan_Result` it is handed. The graveyard visuals and the `DeathCertificateDrawer` live here. Components never call external APIs.
 - **`lib/`** contains all scan logic and is framework-agnostic. `parsers/`, `validation/`, and `scoring/` are pure (no I/O); only `clients/` and `env.ts` touch the network or environment.
 
 The design separates three kinds of code so each can be tested at the right level:
 
-1. **Pure logic** (repo URL validator, package-name validator, manifest parser, version resolver, signal extraction, scoring engine, classifier). Deterministic, total, no I/O. Verified with property-based tests (fast-check) plus example tests for edge cases.
+1. **Pure logic** (repo URL validator, package-name validator, manifest parser, npm repository URL extraction, version resolver, signal extraction, scoring engine, classifier, summary/data-gap/ordering helpers). Deterministic, total, no I/O. Verified with property-based tests (fast-check) plus example tests for edge cases.
 2. **I/O clients** (npm, OSV, GitHub) behind a shared `fetchJson` wrapper that enforces a per-request timeout, a TTL cache, and typed results. Verified with mock-based unit tests.
 3. **Orchestration and UI** (the `Scan_Orchestrator`, the route handler, the graveyard components). Verified with integration and component tests.
 
@@ -48,16 +48,19 @@ flowchart TD
         Graveyard --> Drawer
     end
 
-    Form -->|POST /api/scan| Route["app/api/scan/route.ts"]
+    Form -->|POST /api/scan| Route["app/api/scan/route.ts (exports POST)"]
 
     subgraph Server
-        Route --> RL["Scan_Rate_Limiter (in-memory)"]
-        Route --> Valid["Repo_URL_Validator / Upload_Validator"]
-        Route --> Orch["Scan_Orchestrator (lib/scan.ts)"]
+        Route --> Handler["app/api/scan/handler.ts (createScanHandler)"]
+        Handler --> RL["Scan_Rate_Limiter (lib/rate-limit.ts, in-memory)"]
+        Handler --> Valid["Repo_URL_Validator / Upload_Validator"]
+        Handler --> Orch["Scan_Orchestrator (lib/scan.ts)"]
         Orch --> Parser["Manifest_Parser"]
         Orch --> Resolver["Version resolver + signals"]
+        Orch --> NpmRepo["npm repository URL extraction (lib/parsers/npm-repository.ts)"]
         Orch --> Scoring["Scoring_Engine"]
         Orch --> Classify["Classifier"]
+        Orch --> Summary["Summary / data gaps / ordering (lib/summary.ts)"]
         Orch --> NpmC["Npm_Client"]
         Orch --> OsvC["OSV_Client"]
         Orch --> GhC["GitHub_Client"]
@@ -79,7 +82,7 @@ flowchart TD
 ```mermaid
 sequenceDiagram
     participant U as Scan_Form
-    participant R as Scan_API (route.ts)
+    participant R as Scan_API (route.ts → handler.ts)
     participant L as Scan_Rate_Limiter
     participant O as Scan_Orchestrator
     participant X as API_Clients (npm/osv/github)
@@ -101,6 +104,7 @@ sequenceDiagram
                 X-->>O: ok | not_found | rate_limited | timeout | error
             end
             O->>O: resolve versions, extract signals, score, classify
+            O->>O: sort certificates, build summary + data gaps (lib/summary.ts)
             Note over O: at deadline, mark pending sources "timeout"
             O-->>R: Scan_Result (no server copy kept)
             R-->>U: 200 Scan_Result
@@ -130,7 +134,7 @@ The helper uses `fetch(..., { redirect: "manual" })` and drives the hops itself 
 How a policy violation surfaces differs by chain:
 
 - In a `Repo_Lookup`, exceeding the hop limit or hitting a disallowed `Location` records the GitHub Source_Status as `error` (Req 9.11, 9.12); a chain that exceeds the deadline records `timeout` (Req 9.13). These become Data_Gaps, not form errors, because the GitHub signal is optional.
-- In a `Manifest_Fetch`, the chain is the user's entry point, so a hop-limit stop returns "GitHub redirected this repository too many times" (Req 2.9), a disallowed `Location` returns "GitHub redirected this repository to an unsupported location" (Req 2.11), and a timeout, network error, or 5xx returns "Could not reach GitHub, try again or upload your package.json instead" (Req 2.13).
+- In a `Manifest_Fetch`, the chain is the user's entry point, so a rate-limited response returns the `rate_limited` outcome and the Req 2.5 message (GitHub rate limit reached, upload the package.json instead), a hop-limit stop returns "GitHub redirected this repository too many times" (Req 2.9), a disallowed `Location` returns "GitHub redirected this repository to an unsupported location" (Req 2.11), and a timeout, network error, or 5xx returns "Could not reach GitHub, try again or upload your package.json instead" (Req 2.13).
 
 The client keeps a per-scan **alias map** from each requested `owner/repo` (compared case-insensitively) to the `full_name` of the final response. Before issuing a Repo_Lookup it checks both the requested key and known `full_name`s, so several dependencies that resolve to the same repository — directly or after a rename — share one Repo_Lookup (Req 9.2, 9.14).
 
@@ -148,7 +152,7 @@ The root `package.json` is fetched with one `Manifest_Fetch` to the contents end
 
 ### Rate limiting
 
-The `Scan_Rate_Limiter` is a module-level `Map<string, number[]>` in the route handler's module scope, keyed by `Client_IP`, holding the timestamps of recent requests. On each request it drops timestamps older than 60 seconds, counts the remainder, and allows the request only if the count is below 10. It is checked before validation and before any external call. Because it lives in instance memory, separate server instances count independently and counts reset on restart; this is accepted as a best-effort abuse guard, not a global quota.
+The `Scan_Rate_Limiter` is a `Map<string, number[]>` keyed by `Client_IP`, holding the timestamps of recent requests. Its logic lives in `lib/rate-limit.ts` (`createRateLimiter`, with an injected `now`), and `app/api/scan/route.ts` creates one module-level instance and passes it to `createScanHandler`, so the counts persist across requests on the same server instance. On each request it drops timestamps older than 60 seconds, counts the remainder, and allows the request only if the count is below 10. It is checked before validation and before any external call. Because it lives in instance memory, separate server instances count independently and counts reset on restart; this is accepted as a best-effort abuse guard, not a global quota.
 
 ## Components and Interfaces
 
@@ -215,6 +219,23 @@ export type ParseResult =
 export function parseManifest(text: string): ParseResult;
 ```
 
+```ts
+// lib/parsers/npm-repository.ts
+/** Pure, total: never throws, no I/O. Reads the npm packument `repository`
+ *  field (a string or `{ type, url }`) and returns the GitHub owner and repo,
+ *  or null when the field is absent, malformed, or points to a host other than
+ *  github.com (the caller then records GitHub as `not_applicable`, Req 7.6).
+ *  Handles https://, git+https://, git://, git+ssh://git@github.com/,
+ *  git@github.com:, github:owner/repo, and owner/repo shorthand, and strips
+ *  a trailing `.git`. Every extracted ref is revalidated with
+ *  validateRepoUrl(canonicalRepoUrl(ref)), so only refs that pass the
+ *  Repo_URL_Validator rules reach the GitHub_Client (Req 7.5).
+ *  Property-tested in isolation (Property 15). */
+export function extractGithubRepo(repository: unknown): RepoRef | null;
+```
+
+`extractGithubRepo` sits in `lib/parsers/` rather than in the Npm_Client because it is a pure string-to-data transformation. The Npm_Client calls it while building `NpmMetadata.repoRef`, and Property 15 tests it without any network mock.
+
 ### Version resolution and specifier classification (`lib/scoring/signals.ts` or `lib/parsers/`) — pure
 
 ```ts
@@ -280,7 +301,7 @@ export type NpmMetadata = {
   maintainerCount: number | null;
   /** deprecation keyed by version, read from each version document */
   deprecationByVersion: Record<string, VersionDeprecation>;
-  repoRef: RepoRef | null;           // github.com repo extracted + revalidated
+  repoRef: RepoRef | null;           // extractGithubRepo(packument.repository)
 };
 export function fetchNpmMetadata(name: string): Promise<Fetched<NpmMetadata>>;
 export function fetchWeeklyDownloads(name: string): Promise<Fetched<number>>;
@@ -315,6 +336,7 @@ export function isAllowedGithubUrl(url: string): boolean;
 export type ManifestFetchResult =
   | { status: "ok"; text: string }               // raw package.json text
   | { status: "not_found" }                       // contents endpoint 404 (repo-or-file)
+  | { status: "rate_limited" }                    // 403/429 with exhausted limit (Req 2.5)
   | { status: "too_many_redirects" }              // Req 2.9
   | { status: "unsupported_redirect" }            // Req 2.11
   | { status: "unreachable" };                    // timeout / network / 5xx (Req 2.13)
@@ -336,7 +358,10 @@ export interface GithubClient {
    *  Accept: application/vnd.github.raw+json and no `ref`, driven through the
    *  same GitHub_Redirect_Policy as lookupRepo (Req 2.1, 2.7, 9.15). Returns a
    *  typed outcome the route handler maps to the Req 2.x messages. A plain 404
-   *  is reported as not_found for the caller to disambiguate via lookupRepo. */
+   *  is reported as not_found for the caller to disambiguate via lookupRepo.
+   *  A rate-limited response is reported as rate_limited so the handler can
+   *  return the Req 2.5 message; like lookupRepo, it also marks the client
+   *  rate-limited so no further GitHub request is sent in this scan (Req 9.8). */
   fetchRootManifest(ref: RepoRef): Promise<ManifestFetchResult>;
 }
 export function createGithubClient(token: string | undefined): GithubClient;
@@ -373,7 +398,14 @@ export function computeDeadScore(signals: RiskSignals): {
 };
 
 // lib/scoring/classify.ts
-export function classify(signals: RiskSignals, score: number): {
+export function classify(
+  signals: RiskSignals,
+  score: number,
+  /** Optional. Used only to fill <latest> in the reason text
+   *  "This version is deprecated, upgrade to <latest>" (Req 12.9).
+   *  Never read when choosing the Verdict. */
+  latestVersion?: string | null,
+): {
   verdict: Verdict;           // "dead" | "at-risk" | "healthy"
   reason: string;             // which condition fired, plain text
 };
@@ -436,7 +468,11 @@ classify(signals, score):
   return healthy, "No abandonment signals"
 ```
 
-Note that `deprecated` (Package_Deprecated) drives the `dead` verdict; a package whose **latest** version is deprecated is dead, whereas a package that is not itself deprecated but whose **resolved** version is deprecated is only `at-risk` with the exact reason `"This version is deprecated, upgrade to <latest>"` where `<latest>` is the Latest_Version (Req 12.9). The classifier's reason string carries `<latest>` so the orchestrator can fill it from `NpmMetadata.latestVersion`. Because the `dead` conditions are checked first, a version-only-deprecated package that is also archived or stale-with-unfixed-vuln is still `dead` (Req 12.10).
+Note that `deprecated` (Package_Deprecated) drives the `dead` verdict; a package whose **latest** version is deprecated is dead, whereas a package that is not itself deprecated but whose **resolved** version is deprecated is only `at-risk` with the exact reason `"This version is deprecated, upgrade to <latest>"` where `<latest>` is the Latest_Version (Req 12.9). The orchestrator passes `NpmMetadata.latestVersion` as the optional `latestVersion` argument, and the classifier uses it only to fill `<latest>` in that reason string. When Version_Deprecated is known-true and Package_Deprecated is known-false, the Latest_Version is necessarily known (Package_Deprecated is unknown without it, Req 7.12), so in a real scan the argument is always present on this branch; a direct caller that omits it gets the same Verdict with the reason "This version is deprecated, upgrade to the latest version".
+
+`latestVersion` affects reason text only. No condition in the decision order reads it, so for any signals and score, `classify(signals, score, a).verdict` equals `classify(signals, score, b).verdict` for every `a` and `b`, including omission. Classifier totality (Property 36) and classifier monotonicity (Property 43) are therefore stated over RiskSignals and Dead_Score alone and hold for any `latestVersion`; their generators may pass any value or omit it. Property 40, which checks the reason text, passes a generated `latestVersion` and asserts that it appears in the reason.
+
+Because the `dead` conditions are checked first, a version-only-deprecated package that is also archived or stale-with-unfixed-vuln is still `dead` (Req 12.10).
 
 The verdict order `healthy < at-risk < dead` combined with the monotone score makes `classify` monotone under Riskier_Or_Equal (supports Property for Req 12.7): raising any signal can only move a condition from unmatched to matched at the same or higher severity tier, never the reverse.
 
@@ -457,18 +493,47 @@ export function runScan(
 ): Promise<ScanResult>;
 ```
 
-The orchestrator: resolves each dependency's version, deduplicates and dispatches fetches concurrently under the deadline, extracts `RiskSignals` via `extractSignals(data, options.scanTime)`, calls `computeDeadScore` then `classify`, assembles one `Death_Certificate` (or one `Unscanned_Dependency`) per dependency, computes the `Summary_Bar` totals and the `Data_Gap` list, and returns the `Scan_Result`. Both the clients and `scanTime` are injected so the orchestrator can be driven by mocks (and by the `Fixture_Transport` with the fixture's capture time) in tests. The GitHub client in the `ClientBundle` is per-scan (it owns the redirect alias map), so a fresh one is created for each `runScan`.
+The orchestrator: resolves each dependency's version, deduplicates and dispatches fetches concurrently under the deadline, extracts `RiskSignals` via `extractSignals(data, options.scanTime)`, calls `computeDeadScore` then `classify` (passing `NpmMetadata.latestVersion` for the reason text), assembles one `Death_Certificate` (or one `Unscanned_Dependency`) per dependency, orders the certificates with `sortCertificates`, computes the `Summary_Bar` totals with `buildSummary` and the `Data_Gap` list with `collectDataGaps` (all from `lib/summary.ts`), and returns the `Scan_Result` with `scanTime` set to `options.scanTime.toISOString()`. Both the clients and `scanTime` are injected so the orchestrator can be driven by mocks (and by the `Fixture_Transport` with the fixture's capture time) in tests. The GitHub client in the `ClientBundle` is per-scan (it owns the redirect alias map), so a fresh one is created for each `runScan`.
 
-### Route handler (`app/api/scan/route.ts`)
+### Summary, data gaps, and ordering (`lib/summary.ts`) — pure
 
-A `POST` handler that: reads `Client_IP` from `x-forwarded-for`; checks the `Scan_Rate_Limiter` (429 on failure); branches on request kind (repo URL, upload, or haunted example); validates input; for a repo URL fetches the root `package.json` via the GitHub client's `fetchRootManifest` (which follows redirects under the shared policy, so a renamed repository still resolves), and on a plain `not_found` runs the 404 disambiguation — a `Repo_Lookup` on the **same** client decides between "Repository not found or not public" (Req 2.2) and "No package.json found at the repository root" (Req 2.3), while `too_many_redirects`, `unsupported_redirect`, and `unreachable` map to the Req 2.9, 2.11, and 2.13 messages; for the haunted example reads the bundled `Haunted_Example_Manifest` from disk and accepts no user-supplied path or content (Req 18.5); parses; enforces the 300-dependency cap; runs the orchestrator with `scanTime: new Date()` and the same freshly created per-scan GitHub client; returns the `Scan_Result` as JSON and retains no copy.
+```ts
+// lib/summary.ts
+/** Summary_Bar totals. totalDependencies = certificates + unscanned;
+ *  vulnerabilityTotalIsMinimum is true when any certificate's OSV source
+ *  is not "ok" (Req 16.1–16.5). */
+export function buildSummary(
+  certificates: DeathCertificate[],
+  unscanned: UnscannedDependency[],
+): SummaryTotals;
+
+/** One DataGap per distinct (source, cause) pair with the number of affected
+ *  certificates; "ok" and "not_applicable" are excluded (Req 14.1). */
+export function collectDataGaps(certificates: DeathCertificate[]): DataGap[];
+
+/** Display order: VERDICT_RANK descending (dead, at-risk, healthy), then
+ *  Dead_Score descending, then package name ascending (Req 15.5).
+ *  Returns a new array; the input is not mutated. */
+export function sortCertificates(certificates: DeathCertificate[]): DeathCertificate[];
+```
+
+These helpers are pure functions of the assembled certificates, with no I/O and no clock. Keeping them out of `lib/scan.ts` lets Properties 45–48 run on generated `Scan_Result` data without driving the orchestrator or mocking any client. The orchestrator calls all three, and the `Graveyard` component renders `ScanResult.certificates` in the order they arrive. `sortCertificates` uses `VERDICT_RANK` from `lib/types.ts`, the same ordering the classifier-monotonicity property uses.
+
+### Route handler (`app/api/scan/handler.ts` and `app/api/scan/route.ts`)
+
+Next.js route files may only export route fields (HTTP method handlers and route segment config such as `runtime`), so the logic is split across two files:
+
+- **`app/api/scan/handler.ts`** exports `createScanHandler(deps)`, which returns a `(request: Request) => Promise<Response>`. Its dependencies are injected: the rate limiter, a per-scan client bundle factory, the token getter (`getGithubToken` from `lib/env.ts`), the clock, and the haunted-manifest loader. Integration tests call the handler directly with mocks and no network.
+- **`app/api/scan/route.ts`** is thin. It creates one module-level rate limiter, builds the handler with the real dependencies, and exports only `POST` and `runtime = "nodejs"`.
+
+The handler: reads `Client_IP` from `x-forwarded-for`; checks the `Scan_Rate_Limiter` (429 on failure); branches on request kind (repo URL, upload, or haunted example); validates input; for a repo URL fetches the root `package.json` via the GitHub client's `fetchRootManifest` (which follows redirects under the shared policy, so a renamed repository still resolves), and on a plain `not_found` runs the 404 disambiguation — a `Repo_Lookup` on the **same** client decides between "Repository not found or not public" (Req 2.2) and "No package.json found at the repository root" (Req 2.3), while `rate_limited`, `too_many_redirects`, `unsupported_redirect`, and `unreachable` map to the Req 2.5, 2.9, 2.11, and 2.13 messages; for the haunted example reads the bundled `Haunted_Example_Manifest` from disk and accepts no user-supplied path or content (Req 18.5); parses; enforces the 300-dependency cap; runs the orchestrator with `scanTime: new Date()` and the same freshly created per-scan GitHub client; returns the `Scan_Result` as JSON and retains no copy.
 
 ### UI components (`components/`, `app/page.tsx`)
 
 - `app/page.tsx` ("use client"): holds `scanResult` and `selectedDependency` in state, renders `Scan_Form`, and on success renders `Graveyard` + `Summary_Bar` on the same route. On error keeps the form input.
 - `components/scan/RepoUrlForm.tsx`, `PackageJsonUpload.tsx`, and the `Haunted_Example_Button`.
 - `components/graveyard/Graveyard.tsx` renders ordered `Grave`s; `Tombstone.tsx` (dead), `CrackedGrave.tsx` (at-risk), and undisturbed ground (healthy). Each `Grave` is a focusable, keyboard-activatable control whose accessible name is the package name plus verdict.
-- `components/graveyard/DeathCertificateDrawer.tsx`: an accessible side drawer (`role="dialog"`, labelled by the package name) that traps focus while open, restores focus to the originating `Grave` on close, and closes on Esc.
+- `components/graveyard/DeathCertificateDrawer.tsx`: an accessible side drawer (`role="dialog"`, labelled by the package name) that traps focus while open, restores focus to the originating `Grave` on close, and closes on Esc. It receives `ScanResult.scanTime` and shows each date's days before the scan relative to it, never the browser's current time (Req 17.3).
 - `components/graveyard/Summary_Bar` (part of `Graveyard.tsx` or its own file) shows totals.
 
 All external text (deprecation messages, vulnerability summaries) is rendered through React's default escaping; no `dangerouslySetInnerHTML`.
@@ -480,6 +545,9 @@ All external text (deprecation messages, vulnerability summaries) is rendered th
 
 export type DependencyKind = "runtime" | "dev";
 export type Verdict = "dead" | "at-risk" | "healthy";
+
+/** The single verdict ordering healthy < at-risk < dead (Req 12.7, 15.5). */
+export const VERDICT_RANK: Record<Verdict, number> = { healthy: 0, "at-risk": 1, dead: 2 };
 
 /** Per-advisory severity. "unknown" means the advisory carried no data that
  *  maps to a known level. */
@@ -572,7 +640,8 @@ export type SummaryTotals = {
 };
 
 export type ScanResult = {
-  certificates: DeathCertificate[];  // ordered for display
+  scanTime: string;                  // Scan_Time as an ISO 8601 string, serialized to the client (Req 17.3)
+  certificates: DeathCertificate[];  // ordered for display by sortCertificates
   unscanned: UnscannedDependency[];
   rejected: RejectedEntry[];
   summary: SummaryTotals;
@@ -585,9 +654,10 @@ export type ScanResult = {
 - **`Known<T>` for every risk signal.** The requirements repeatedly distinguish "unknown" from a least-risky value and require unknown signals to be listed under "Not checked" (Req 11.8), to contribute 0 to the score (Req 11.7), and to never satisfy a classification condition (Req 12.6). Encoding "known-or-not" in the type forces every scoring and classification branch to handle the unknown case, and makes the monotonicity properties expressible (any known value is `Riskier_Or_Equal` to unknown).
 - **Two deprecation signals.** `deprecated` (Package_Deprecated, from the `latest` dist-tag version) and `versionDeprecated` (Version_Deprecated, from the Resolved_Version) are kept separate because they drive different verdicts: Package_Deprecated makes a package `dead`, while version-only deprecation makes it `at-risk` with an upgrade message (Req 12.2, 12.9). `latestVersion` is stored so the classifier reason `"This version is deprecated, upgrade to <latest>"` can be filled in, and so the score can apply the W1/W2 swap (Req 11.12).
 - **`sources` map per certificate.** A `Death_Certificate` records the `Source_Status` of each data source so the UI can render a `Data_Gap` per source and the orchestrator can roll up `dataGaps`.
+- **`scanTime` on the result.** The drawer must show each date as days before the scan (Req 17.3), and the client cannot recompute that from its own clock without drifting from the server's day counts. The orchestrator therefore copies the injected Scan_Time into `ScanResult.scanTime` as an ISO 8601 string, which survives JSON serialization unchanged. The client parses it once and measures every displayed date against it.
 - **`vulnerabilityTotalIsMinimum`.** When any certificate has unknown vulnerability data, the summary vulnerability total is a lower bound and the `Summary_Bar` labels it "at least N" (Req 16.5).
 - **One entry per dependency.** Each parsed dependency becomes exactly one `DeathCertificate` or one `UnscannedDependency` (Req 13.4), preserving the manifest-count invariants.
-- **Verdict ordering** `healthy < at-risk < dead` is encoded as a helper so the classifier-monotonicity property and the display ordering (Req 15.5) share one definition.
+- **Verdict ordering** `healthy < at-risk < dead` is encoded as one helper, `VERDICT_RANK` in `lib/types.ts` (`healthy` 0, `at-risk` 1, `dead` 2), so the classifier-monotonicity property and the display ordering in `sortCertificates` (Req 15.5) share one definition.
 
 ## Testing Strategy assessment (PBT applicability)
 
@@ -937,7 +1007,7 @@ The system treats failure as expected, not exceptional. Every external failure b
 
 ### Trust-boundary rejections (4xx to the form)
 
-Handled in `app/api/scan/route.ts` before any scan work, returned as a plain-text reason the `Scan_Form` displays while preserving the user's input:
+Handled in `app/api/scan/handler.ts` before any scan work, returned as a plain-text reason the `Scan_Form` displays while preserving the user's input:
 
 | Condition | Response | Requirement |
 | --- | --- | --- |
@@ -945,7 +1015,7 @@ Handled in `app/api/scan/route.ts` before any scan work, returned as a plain-tex
 | Invalid Repo_URL | 4xx + validator reason, no external request | 1.9 |
 | Manifest_Fetch 404 **and** Repo_Lookup 404 (repo absent/private) | "Repository not found or not public" | 2.2 |
 | Manifest_Fetch 404 **and** Repo_Lookup ok (repo exists, no root file) | "No package.json found at the repository root" | 2.3 |
-| GitHub rate limit while fetching the manifest | message stating the limit and suggesting an upload | 2.5 |
+| GitHub rate limit while fetching the manifest (`ManifestFetchResult` `rate_limited`) | message stating that the GitHub rate limit was reached and suggesting a package.json upload | 2.5 |
 | Manifest_Fetch exceeds 3 redirects | "GitHub redirected this repository too many times" | 2.9 |
 | Manifest_Fetch redirect `Location` off the allowlist | "GitHub redirected this repository to an unsupported location" (the `Location` is never requested) | 2.11 |
 | Manifest_Fetch chain times out, network error, or 5xx | "Could not reach GitHub, try again or upload your package.json instead" | 2.13 |
@@ -989,7 +1059,7 @@ The feature uses a dual approach: **property-based tests** (fast-check, run thro
 - **Iterations**: each property test runs a minimum of 100 iterations (`fc.assert(..., { numRuns: 100 })` or higher).
 - **Tagging**: each property test carries a comment referencing its design property, in the format **Feature: graveyard-scan, Property {number}: {property_text}**.
 - **One test per property**: each of the 50 correctness properties above is implemented by a single property-based test. (The former rendering and drawer properties are now example-based component tests, below.)
-- **Placement**: `lib/parsers/repo-url.prop.test.ts`, `lib/parsers/package-json.prop.test.ts`, `lib/validation/package-name.prop.test.ts`, `lib/clients/npm-registry.prop.test.ts` (Property 17), `lib/scoring/score.prop.test.ts` (Properties 28–35), `lib/scoring/classify.prop.test.ts` (Properties 36–43), `lib/scoring/signals.prop.test.ts`, `lib/clients/http.prop.test.ts`, `lib/clients/cache.prop.test.ts`, `lib/clients/osv.prop.test.ts`, `lib/clients/github.prop.test.ts` (Properties 24, 25, 26 — including the pure `isAllowedGithubUrl` and the token-scoping property), `lib/scan.prop.test.ts` (Properties 44–48), and `lib/rate-limit.prop.test.ts` (Properties 49, 50).
+- **Placement**: `lib/parsers/repo-url.prop.test.ts`, `lib/parsers/package-json.prop.test.ts`, `lib/parsers/npm-repository.prop.test.ts` (Property 15), `lib/validation/package-name.prop.test.ts`, `lib/clients/npm-registry.prop.test.ts` (Property 17), `lib/scoring/score.prop.test.ts` (Properties 28–35), `lib/scoring/classify.prop.test.ts` (Properties 36–43), `lib/scoring/signals.prop.test.ts`, `lib/clients/http.prop.test.ts`, `lib/clients/cache.prop.test.ts`, `lib/clients/osv.prop.test.ts`, `lib/clients/github.prop.test.ts` (Properties 24, 25, 26 — including the pure `isAllowedGithubUrl` and the token-scoping property), `lib/scan.prop.test.ts` (Property 44), `lib/summary.prop.test.ts` (Properties 45–48, run on generated `Scan_Result` data against the pure `lib/summary.ts` helpers), and `lib/rate-limit.prop.test.ts` (Properties 49, 50).
 
 Generators needed:
 - Owner/repo strings (valid and invalid), full GitHub URLs with injected disallowed components.
@@ -998,6 +1068,7 @@ Generators needed:
 - Published-version lists with dist-tags and semver ranges.
 - `RiskSignals` with a `Known<T>` wrapper per field (including `versionDeprecated` and `highestSeverity` over `none`/`low`/`moderate`/`high`/`critical`), plus a `riskierOrEqual` derivation that produces a B that dominates a generated A (for the monotonicity properties). Include generators that drive the weight sum above 100 (for the cap, Property 31) and that toggle `deprecated` among true/false/unknown with `versionDeprecated` true (for the non-stacking, Property 32).
 - npm packuments with varied `dist-tags.latest`, per-version `deprecated` strings, publish times, and repository URLs (for Properties 16, 17).
+- npm `repository` field values (string or `{ type, url }`) in every supported GitHub form, plus absent, malformed, and non-`github.com` values, fed straight to the pure `extractGithubRepo` (for Property 15).
 - OSV advisory lists with varied `affected` ranges and severity encodings.
 - URL strings for `isAllowedGithubUrl` spanning scheme (`https`/other), host (`api.github.com`/other), port (default/non-default), and embedded credentials (present/absent), for Property 25.
 - GitHub redirect chains of varied Redirect_Status (`301`, `302`, `307`), length, host, scheme, and port, for **both** a Repo_Lookup and a Manifest_Fetch, driven through a counting transport that records each request's target URL and whether it carried the `Authorization` header (for Properties 24, 25, 26).
@@ -1012,13 +1083,13 @@ Beside each module, covering the EXAMPLE and EDGE_CASE criteria from the prework
 
 ### Integration tests (mock-based)
 
-For the orchestrator and route handler, with injected mock clients (no real network):
+For the orchestrator (`lib/scan.test.ts`) and the route handler (`app/api/scan/handler.test.ts`, calling `createScanHandler` directly rather than going through `route.ts`), with injected mock clients (no real network):
 - Validation precedes any network call (Req 1.8, 3.1, 19.1); rejected input triggers zero external requests.
 - Concurrent fetching and the 10-second deadline: slow/never-resolving mocks assert the result returns on time with pending sources marked `timeout` (Req 13.1–13.3).
 - GitHub auth header present/absent by `GITHUB_TOKEN` (Req 9.5, 9.6), token read only via `lib/env.ts` (Req 9.7), rate-limit exhaustion halts further GitHub calls (Req 9.8).
 - Per-source and per-repo deduplication call counts, including repositories reached through a rename redirect (support for Properties 24, 27).
 - GitHub redirects for **both** chains via the shared policy: a `301`/`302`/`307` to `api.github.com` is followed; a Repo_Lookup's final `full_name` dedupes later lookups (Req 9.1, 9.14); the whole chain shares the 5-second deadline (Req 9.13, 10.1); more than 3 hops or an off-allowlist `Location` (wrong scheme, host, non-default port, or embedded credentials) yields `error` for a Repo_Lookup (Req 9.11, 9.12) and the Req 2.9/2.11 messages for a Manifest_Fetch, in both cases with no request to the bad `Location`; and the `GITHUB_TOKEN` is attached only to allowlist-passing URLs on every hop (Req 9.16).
-- Manifest_Fetch end to end: it follows redirects so a renamed repository returns the current root `package.json` (Req 2.1, 2.7); a contents `404` triggers the 404 disambiguation — a `Repo_Lookup` on the same client separates "Repository not found or not public" (Req 2.2) from "No package.json found at the repository root" (Req 2.3) — and that fallback lookup warms the alias map and archived/`pushed_at` cache; a timeout, network error, or 5xx returns the Req 2.13 message.
+- Manifest_Fetch end to end: it follows redirects so a renamed repository returns the current root `package.json` (Req 2.1, 2.7); a contents `404` triggers the 404 disambiguation — a `Repo_Lookup` on the same client separates "Repository not found or not public" (Req 2.2) from "No package.json found at the repository root" (Req 2.3) — and that fallback lookup warms the alias map and archived/`pushed_at` cache; a rate-limited contents response yields `rate_limited` and the Req 2.5 message; a timeout, network error, or 5xx returns the Req 2.13 message.
 - The haunted example scans the bundled manifest through the same pipeline and ignores any user-supplied path or content (Req 18.2, 18.5).
 - No `Scan_Result` is retained in server module state after the response (Req 13.6, 3.6).
 - Rate limiter: the 11th request in 60 s returns 429 with the exact message and makes no external call (Req 19.4); undetermined IP uses a shared key (Req 19.5); mixed request kinds all count (Req 19.2).
@@ -1031,7 +1102,7 @@ Per tech.md, the Graveyard_Page, Grave, Summary_Bar, and DeathCertificateDrawer 
 - **Grave ordering**: render a mixed `Scan_Result` and assert the DOM order is verdict (`dead`, `at-risk`, `healthy`), then Dead_Score descending, then name ascending (Req 15.5).
 - **External text is escaped**: render a certificate whose deprecation message and vulnerability summary contain markup (e.g. `<img onerror=...>`); assert the text appears escaped and no element was injected (Req 15.10).
 - **Drawer completeness**: render the drawer for a certificate and assert every field — each Vulnerability_Record, each Score_Reason, and each data source's Source_Status — is present (Req 17.2).
-- **Dates absolute and relative**: assert each date shows both the absolute date and days-before-scan, computed from the certificate's injected Scan_Time (Req 17.3).
+- **Dates absolute and relative**: assert each date shows both the absolute date and days-before-scan, computed from the `ScanResult.scanTime` ISO string passed to the drawer rather than the test machine's clock (Req 17.3).
 - **Advisory links**: assert each advisory id links to its `osv.dev` page (Req 17.4).
 - **Drawer dialog semantics**: assert `role="dialog"` and an accessible name containing the package name (Req 17.6).
 
