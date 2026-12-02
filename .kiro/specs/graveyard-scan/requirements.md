@@ -374,7 +374,7 @@ Scope notes:
 
 1. THE Scan_Form SHALL display the Haunted_Example_Button with the label "Try a haunted example".
 2. WHEN the user activates the Haunted_Example_Button, THE Scan_API SHALL scan the Haunted_Example_Manifest with the same pipeline used for a Manifest_Upload.
-3. THE Haunted_Example_Manifest SHALL declare exactly these `dependencies` with these specifiers: `request` `2.88.2`, `left-pad` `1.3.0`, `node-uuid` `1.4.8`, `querystring` `0.2.1`, `har-validator` `5.1.5`, `lodash` `4.17.15`, `minimist` `1.2.0`, `express` `4.17.1`, `moment` `2.29.1`, `axios` `0.21.0`, `react` `^19.0.0`, and `zod` `^4.0.0`.
+3. THE Haunted_Example_Manifest SHALL declare exactly these `dependencies` with these specifiers: `request` `2.88.2`, `left-pad` `1.3.0`, `node-uuid` `1.4.8`, `querystring` `0.2.1`, `ip` `2.0.1`, `har-validator` `5.1.5`, `lodash` `4.17.15`, `minimist` `1.2.0`, `express` `4.17.1`, `moment` `2.29.1`, `axios` `0.21.0`, `react` `^19.0.0`, and `zod` `^4.0.0`.
 4. THE Haunted_Example_Manifest SHALL declare exactly these `devDependencies` with these specifiers: `tslint` `6.1.3` and `node-sass` `9.0.0`.
 5. THE Scan_API SHALL read the Haunted_Example_Manifest from a file bundled with Exhume and accept no user-supplied path or content for the Haunted_Example_Button request.
 6. THE Haunted_Example_Fixture SHALL contain the npm registry metadata, npm weekly download counts, OSV.dev responses, and GitHub Repo_Lookup responses, including redirect responses such as `stevemao/left-pad` to `left-pad/left-pad`, recorded on 1 Dec 2026 for every Dependency in the Haunted_Example_Manifest.
@@ -382,7 +382,7 @@ Scope notes:
 8. WHEN the Haunted_Example_Manifest is scanned in tests, THE Fixture_Transport SHALL serve every API_Client response from the Haunted_Example_Fixture and send no live network request.
 9. IF an API_Client requests a response that the Haunted_Example_Fixture does not contain, THEN THE Fixture_Transport SHALL fail the test with an error that names the missing request.
 10. WHEN the Haunted_Example_Manifest is scanned against the Haunted_Example_Fixture, THE Scan_Orchestrator SHALL use the capture time of the Haunted_Example_Fixture as the Scan_Time.
-11. WHEN the Haunted_Example_Manifest is scanned against the Haunted_Example_Fixture, THE Classifier SHALL return `dead` for `request`, `left-pad`, `node-uuid`, `querystring`, `har-validator`, `tslint`, and `node-sass`.
+11. WHEN the Haunted_Example_Manifest is scanned against the Haunted_Example_Fixture, THE Classifier SHALL return `dead` for `request`, `left-pad`, `node-uuid`, `querystring`, `ip`, `har-validator`, `tslint`, and `node-sass`.
 12. WHEN the Haunted_Example_Manifest is scanned against the Haunted_Example_Fixture, THE Classifier SHALL return `at-risk` for `lodash`, `minimist`, `express`, `moment`, and `axios`.
 13. WHEN the Haunted_Example_Manifest is scanned against the Haunted_Example_Fixture, THE Classifier SHALL return `healthy` for `react` and `zod`.
 14. THE Haunted_Example_Fixture SHALL record, for every OSV.dev advisory recorded for `lodash`, `minimist`, `moment`, `express`, and `axios`, a fixed version for the affected range that contains the recorded Resolved_Version.
@@ -392,6 +392,7 @@ Scope notes:
 #### Notes
 
 - Recorded facts, verified live on 1 Dec 2026 (informative, explains the expected verdicts): `lodash` was last published 243 days before the capture time and `moment` 77 days before, so neither is past the Stale_Publish_Threshold. `minimist` was last published about 1,375 days before the capture time, which is past the Stale_Publish_Threshold, but every recorded `minimist` advisory has a fixed version, so the `dead` condition of Requirement 12, criterion 3 does not apply and `minimist` stays `at-risk`. The verdict assertions in criteria 11 to 13 are the requirement; no exact Dead_Score is required.
+- Amendment: criteria 3 and 11 gained `ip` `2.0.1` (the Haunted_Example_Manifest now declares 13 `dependencies` and 2 `devDependencies`, 15 Dependencies in total). `ip` is `dead` because its recorded advisory CVE-2024-29415 has no fixed version and the package was last published at least 730 days before the capture time (Requirement 12, criterion 3). The additional fixture contents and the Fixture_Check for `ip` are specified in Requirement 20 of the `resurrection` spec.
 - Live drift: the Haunted_Example_Button scans live data from the external APIs, so its verdicts may drift from the Haunted_Example_Fixture over time. The recorded test against the Haunted_Example_Fixture is the reference for expected verdicts.
 
 ### Requirement 19: Limit scan requests per client
