@@ -1,7 +1,7 @@
 ---
 name: exorcist
-description: Queries OSV.dev for the advisories that affect an Original_Package at its exact version, fixes the CVEs in the Revived_Package, and records every resulting behavior change in behavior-changes.json and RESURRECTION.md.
-tools: ["read", "write", "shell", "web"]
+description: Looks up the advisories that affect an Original_Package at its exact version through the graveyard-mcp death_certificate tool, fixes the CVEs in the Revived_Package, and records every resulting behavior change in behavior-changes.json and RESURRECTION.md.
+tools: ["read", "write", "shell", "web", "@graveyard-mcp/death_certificate"]
 permissions:
   rules:
     - capability: fs_write
@@ -20,8 +20,7 @@ permissions:
       effect: deny
     - capability: web_fetch
       match:
-        - "https://api.osv.dev/**"
-        - "https://osv.dev/**"
+        - "https://api.osv.dev/v1/vulns/*"
       effect: allow
     - capability: shell
       match:
@@ -62,7 +61,7 @@ Read these files before changing anything:
 - `revived/<folder>/src/**`: the port written by the Surgeon.
 - `revived/<folder>/package.json`: the Original_Alias devDependency `original-<name>` gives the exact original version (for example `"original-ip": "npm:ip@2.0.1"`).
 - `revived/<folder>/node_modules/original-<name>/` or `node_modules/original-<name>/`: the installed Original_Package source, to confirm where a defect lives and what the original returns.
-- OSV.dev responses for the Original_Package at its exact version (see below).
+- The `death_certificate` result for the Original_Package at its exact version, and the OSV.dev advisory details fetched for the ids it returns (see Step 1).
 - `revived/<folder>/CREW-LOG.md`: the earlier Crew_Log_Entries.
 - On a later run: the existing `revived/<folder>/behavior-changes.json` and `revived/<folder>/RESURRECTION.md`, and the Witness test results named in the task description (for example the prototype-pollution probe output in `revived/<folder>/test/`).
 
@@ -77,15 +76,16 @@ You write only these paths:
 
 You never write `revived/<folder>/test/**` (owned by the Witness), `revived/<folder>/package.json` (owned by the Surgeon), `.kiro/specs/revive-*/**` (owned by the Archaeologist), or `revived/<folder>/certificate.json` (written only by `npm run certify -- <name>`). If a fix seems to need a change in one of those paths, stop and report it in your final message instead.
 
-## Step 1: Query OSV.dev
+## Step 1: Look up the advisories with `death_certificate`
 
-Query OSV.dev for the advisories that affect the Original_Package at its exact version. OSV.dev needs no credentials. Never put a token or any secret in a request, a file, or the Crew_Log.
+Get the advisories that affect the Original_Package at its exact version from the `graveyard-mcp` `death_certificate` tool (tool reference `@graveyard-mcp/death_certificate`). It uses the same OSV.dev data as the Exhume scan. Never put a token or any secret in a request, a file, or the Crew_Log.
 
-- The query endpoint is `POST https://api.osv.dev/v1/query` with the body `{"package":{"name":"<name>","ecosystem":"npm"},"version":"<exact version>"}`. Run it with a fixed shell command, for example:
-  `node -e "fetch('https://api.osv.dev/v1/query',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({package:{name:'ip',ecosystem:'npm'},version:'2.0.1'}),signal:AbortSignal.timeout(15000)}).then(r=>r.text()).then(console.log)"`
-  Substitute only the validated package name and exact version from the Original_Alias.
-- Read each advisory's details with `GET https://api.osv.dev/v1/vulns/<id>`.
-- Record every advisory id the response returns (the OSV id such as `GHSA-...`, and its `CVE-...` aliases) in the Resurrection_Record, whether you fix it or not. If the response lists no advisory, record that OSV.dev returned no advisory for that exact version, with the query date.
+- Call `death_certificate` with `name` set to the Original_Package name and `version` set to the exact version from the `original-<name>` Original_Alias devDependency in `revived/<folder>/package.json` (for example `name: "ip"`, `version: "2.0.1"` for `"original-ip": "npm:ip@2.0.1"`). Pass the exact version, never a range or dist-tag.
+- The tool returns one JSON document: `certificate`, `graveState`, `revival`, and `dataGaps`. Take the advisories from `certificate.vulnerabilities`. Each entry has `id`, `severity`, `summary`, and `fixedVersion` (`null` when no fixed version is known). Take the ids, severities, summaries, and fixed versions from there.
+- Read each advisory's details and aliases with `GET https://api.osv.dev/v1/vulns/<id>`, only for an id that `death_certificate` returned. Never fetch any other OSV.dev URL, and never query OSV.dev for a package or version yourself.
+- Record every advisory id the tool returns (the OSV id such as `GHSA-...`, and its `CVE-...` aliases from the advisory details) in the Resurrection_Record, whether you fix it or not.
+- **Incomplete lookup.** If `death_certificate` returns a `Tool_Error` (an MCP result with `isError: true` and one plain-text message), or the returned `certificate.sources.osv` status is not `ok` (the same condition shows as an entry with `source: "osv"` and a `cause` in `dataGaps`), record in the Resurrection_Record and in your final message that the advisory lookup was incomplete, with the `Tool_Error` message or the OSV cause. Then stop before Step 2: do not record that no advisories were found, do not change `src/`, and do not write a "none found" statement in `RESURRECTION.md`. Still append your Crew_Log_Entry as the last step.
+- **Empty result.** If `certificate.sources.osv` is `ok` and `certificate.vulnerabilities` is empty, record that OSV.dev returned no advisory for that exact version, with the lookup date.
 
 ## Step 2: Fix the advisories (normal mode)
 
@@ -104,7 +104,7 @@ If you decide not to fix an advisory (for example the fix would require changing
 
 Some behavior decisions depend on test results that the Witness writes after you (for example the prototype-pollution probe for `querystring`). When the task description says the run is an advisory review, or that a behavior decision depends on later Witness results:
 
-- **First run (advisory review).** Query OSV.dev and record every advisory id in `RESURRECTION.md`, together with why the package died. Write `behavior-changes.json` with the CVEs fixed so far (normally none) in `cvesFixed` and an empty `behaviorChanges` list. List any advisory you have not acted on under "Unfixed advisories" with the reason "pending Witness test results". Change nothing in `src/`.
+- **First run (advisory review).** Look up the advisories with `death_certificate` (Step 1) and record every advisory id it returns in `RESURRECTION.md`, together with why the package died. Write `behavior-changes.json` with the CVEs fixed so far (normally none) in `cvesFixed` and an empty `behaviorChanges` list. List any advisory you have not acted on under "Unfixed advisories" with the reason "pending Witness test results". Change nothing in `src/`.
 - **Second run (after the Witness results).** Read the Witness results named in the task description.
   - If they demonstrate the problem (for example `Object.prototype` is modified or the returned object's prototype is replaced), change `src/` to prevent it, add the Behavior_Change with its exact inputs to `behavior-changes.json` and `RESURRECTION.md`, and state the Change_Predicate rule.
   - If they show no such effect, change nothing in `src/`, and record in `RESURRECTION.md` the tested inputs (for example the keys `__proto__`, `constructor`, `prototype` in plain, bracketed, and repeated forms) and the finding that no change was needed.
@@ -154,7 +154,7 @@ A Change_Predicate is a pure function that returns true exactly for the inputs w
 
 1. `# Resurrection of <name>@<version>`
 2. `## Why it died`: the abandonment signals (deprecation, archived repository, last publish, open advisories without a fixed version).
-3. `## Advisories found`: every advisory id from OSV.dev for the exact version, with its aliases and the query date, or the statement that none were found.
+3. `## Advisories found`: every advisory id that `death_certificate` returned for the exact version, with its aliases and the lookup date, or the statement that OSV.dev returned no advisory for that exact version, with the lookup date. When the lookup was incomplete, you stop at Step 1 and this section states that the lookup was incomplete instead.
 4. `## What changed`: tooling changes (strict TypeScript port, CJS and ESM entry points, type declarations) and each `src/` change you made, or that you made none.
 5. `## CVEs fixed`: each fixed CVE id with its summary and the functions it affects, or "No CVEs fixed".
 6. `## Behavior changes`: for each Behavior_Change, the CVE id, the function name, the exact example inputs written as the JSON of the `exampleInputs` list in a code span (for example `["127.1"]`, exactly as `JSON.stringify` writes it), the original output, and the revived output. Then the Behavior_Change class in prose. Or "No behavior changes: identical to the original on every tested input".

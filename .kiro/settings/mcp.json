@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "graveyard-mcp": {
+      "command": "npx",
+      "args": ["-y", "tsx", "mcp/graveyard-mcp/src/index.ts"],
+      "env": {},
+      "disabled": false
+    }
+  }
+}

@@ -163,6 +163,9 @@ const OWNED_PATHS: Record<CrewAgent, readonly string[]> = {
 const ALL_OWNED = [...new Set(CREW_ORDER.flatMap((agent) => OWNED_PATHS[agent]))];
 
 const KNOWN_TOOLS = new Set(["read", "write", "shell", "web"]);
+// The graveyard-mcp tool reference is allowed for the Exorcist only (graveyard-mcp Req 13.1).
+const DEATH_CERTIFICATE_TOOL = "@graveyard-mcp/death_certificate";
+const EXTRA_TOOLS: Partial<Record<CrewAgent, readonly string[]>> = { Exorcist: [DEATH_CERTIFICATE_TOOL] };
 const TOOL_FOR_CAPABILITY: Record<string, string> = { fs_write: "write", shell: "shell", web_fetch: "web" };
 
 function patterns(def: AgentDefinition, capability: string, effect: Effect): string[] {
@@ -263,7 +266,10 @@ describe("Agent_Definitions in .kiro/agents/", () => {
       it("lists known, unique tools, including read and write", () => {
         const { tools } = frontMatter;
         expect(new Set(tools).size).toBe(tools.length);
-        for (const tool of tools) expect(KNOWN_TOOLS.has(tool), `unknown tool ${tool}`).toBe(true);
+        const allowedExtra = EXTRA_TOOLS[agent] ?? [];
+        for (const tool of tools) {
+          expect(KNOWN_TOOLS.has(tool) || allowedExtra.includes(tool), `unknown tool ${tool}`).toBe(true);
+        }
         expect(tools).toEqual(expect.arrayContaining(["read", "write"]));
       });
 
@@ -350,6 +356,37 @@ describe("Agent_Definitions in .kiro/agents/", () => {
         expect(body).toMatch(/last step/i);
         expect(body).toMatch(/never edit(?:ed)?,?(?: reorder,)? or delete/i);
       });
+    });
+  });
+
+  describe("Exorcist death_certificate lookup (graveyard-mcp Req 13)", () => {
+    const def = loadDefinition("Exorcist");
+    const { body, frontMatter } = def;
+
+    it("grants the graveyard-mcp death_certificate tool, and no other agent has it", () => {
+      expect(frontMatter.tools).toContain(DEATH_CERTIFICATE_TOOL);
+      for (const agent of CREW_ORDER.filter((a) => a !== "Exorcist")) {
+        expect(loadDefinition(agent).frontMatter.tools).not.toContain(DEATH_CERTIFICATE_TOOL);
+      }
+    });
+
+    it("allows web_fetch only for https://api.osv.dev/v1/vulns/*", () => {
+      expect(patterns(def, "web_fetch", "allow")).toEqual(["https://api.osv.dev/v1/vulns/*"]);
+      expect(patterns(def, "web_fetch", "deny")).toEqual([]);
+    });
+
+    it("looks up advisories with death_certificate and states the incomplete and empty rules", () => {
+      expect(body).toContain("death_certificate");
+      expect(body).toMatch(/\*\*Incomplete lookup\.\*\*/);
+      expect(body).toContain("the advisory lookup was incomplete");
+      expect(body).toMatch(/\*\*Empty result\.\*\*/);
+      expect(body).toContain("OSV.dev returned no advisory for that exact version");
+    });
+
+    it("no longer queries OSV.dev for a package", () => {
+      expect(body).not.toContain("v1/query");
+      expect(body).not.toContain("Step 1: Query OSV.dev");
+      expect(frontMatter.description).not.toMatch(/queries osv/i);
     });
   });
 

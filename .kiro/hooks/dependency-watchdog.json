@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Dependency watchdog",
+      "trigger": "PostFileSave",
+      "matcher": "^package\\.json$|^(?:[A-Za-z]:[\\\\/]|[\\\\/]).*[\\\\/]exhume[\\\\/]package\\.json$",
+      "description": "When the workspace root package.json is saved, scan it with graveyard-mcp scan_manifest and report dead or at-risk dependencies (report only, no file changes). Matcher: Kiro's hook docs say a PostFileSave matcher is tested against the file path but do not say whether that path is workspace-relative or absolute. The first alternative, ^package\\.json$, matches the workspace-relative root file. The second alternative matches an absolute path (drive-letter or leading slash, either separator) that ends in the workspace folder name, exhume, followed by package.json. Both reject revived/*/package.json, mcp/*/package.json, and look-alike names such as package.json.bak, my-package.json, and package-lock.json. A workspace folder not named exhume would match only a relative path.",
+      "action": {
+        "type": "agent",
+        "prompt": "Dependency watchdog hook. The workspace root package.json was just saved. Scan it with the graveyard-mcp server and report findings only.\n\n1. Read the text of the root package.json (the file at the workspace root, not any package.json in a subfolder). Call the `graveyard-mcp` `scan_manifest` tool with that text as the manifest input.\n2. If the tool returns a Tool_Error, report the Tool_Error message as it was returned and stop. Do not retry and do not run any other tool.\n3. Otherwise, select the dependencies in the result whose verdict is `dead` or `at-risk`. For each one, report on its own line or block:\n   - name\n   - resolved version\n   - verdict\n   - verdict reason\n   - score reasons\n   - vulnerability ids (write \"none\" when it has no vulnerabilities)\n   - whether its Grave_State (the `graveState` field) is `revived`, yes or no\n4. If no dependency has the verdict `dead` or `at-risk`, reply with one line saying that no dead or at-risk dependency was found.\n5. If the result contains data gaps or notices, add a short section that states which data was incomplete for each one (for example, GitHub data or registry data missing), so the reader knows the verdicts may be partial. Do this in both the findings case and the no-findings case.\n\nThis hook reports findings only. Change zero files: do not edit package.json, do not edit any other file, and do not run install, update, or fix commands."
+      }
+    }
+  ]
+}

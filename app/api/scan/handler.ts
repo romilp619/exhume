@@ -24,21 +24,26 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { createClientBundle, type ClientBundle } from "@/lib/clients/bundle";
-import type { ManifestFetchResult } from "@/lib/clients/github";
 import type { Transport } from "@/lib/clients/http";
 import { getGithubToken } from "@/lib/env";
-import { parseManifest } from "@/lib/parsers/package-json";
+import {
+  fetchRepoManifest,
+  MANIFEST_MESSAGES,
+  manifestFromBytes,
+  MAX_DEPENDENCIES,
+  SCAN_DEADLINE_MS,
+  type ManifestFailure,
+  type ManifestFailureKind,
+  type ManifestResult,
+} from "@/lib/manifest-pipeline";
 import { validateRepoUrl } from "@/lib/parsers/repo-url";
 import { clientKeyFromHeaders, type RateLimiter } from "@/lib/rate-limit";
 import { runScan } from "@/lib/scan";
-import type { DependencyManifest, RepoRef } from "@/lib/types";
-import { MAX_UPLOAD_BYTES, validateUpload } from "@/lib/validation/upload";
+import type { RepoRef } from "@/lib/types";
+import { MAX_UPLOAD_BYTES } from "@/lib/validation/upload";
 
-/** Scan_Deadline in milliseconds (Req 13.1). */
-export const SCAN_DEADLINE_MS = 10_000;
-
-/** Largest Dependency_Manifest the scan accepts (Req 4.10). */
-export const MAX_DEPENDENCIES = 300;
+// The constants now live in the pipeline; re-exported so existing imports keep resolving.
+export { MAX_DEPENDENCIES, SCAN_DEADLINE_MS };
 
 /** Largest JSON request body read. A repo URL is at most 200 characters. */
 const MAX_JSON_BODY_BYTES = 16 * 1024;
@@ -48,20 +53,19 @@ const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
 export const MESSAGES = {
   rateLimited: "Too many scans, try again in a minute",
-  repoNotFound: "Repository not found or not public",
-  noPackageJson: "No package.json found at the repository root",
-  githubRateLimited:
-    "GitHub rate limit reached, so the repository's package.json could not be fetched. Upload your package.json instead",
-  tooManyRedirects: "GitHub redirected this repository too many times",
-  unsupportedRedirect: "GitHub redirected this repository to an unsupported location",
-  githubUnreachable: "Could not reach GitHub, try again or upload your package.json instead",
+  repoNotFound: MANIFEST_MESSAGES.repo_not_found,
+  noPackageJson: MANIFEST_MESSAGES.no_package_json,
+  githubRateLimited: MANIFEST_MESSAGES.github_rate_limited,
+  tooManyRedirects: MANIFEST_MESSAGES.too_many_redirects,
+  unsupportedRedirect: MANIFEST_MESSAGES.unsupported_redirect,
+  githubUnreachable: MANIFEST_MESSAGES.github_unreachable,
   tooLarge: "The request is larger than the 512 KiB limit for a package.json",
   unsupportedRequest:
     "Unsupported request. Send a repository URL as JSON, upload a package.json file, or use the haunted example",
   invalidBody: "The request body is not valid JSON",
   missingRepoUrl: "A repository URL is required",
   missingFile: "No package.json file was uploaded",
-  tooManyDependencies: `This package.json declares more than ${MAX_DEPENDENCIES} dependencies, which is over the ${MAX_DEPENDENCIES}-dependency limit`,
+  tooManyDependencies: MANIFEST_MESSAGES.too_many_dependencies,
   unexpected: "Something went wrong while scanning, please try again",
 } as const;
 
@@ -109,6 +113,24 @@ function json(status: number, body: unknown, extraHeaders?: Record<string, strin
 
 function fail(status: number, error: string): Response {
   return json(status, { error });
+}
+
+/** The HTTP status for each pipeline failure kind. */
+const STATUS_BY_KIND: Record<ManifestFailureKind, number> = {
+  too_large: 413,
+  invalid_upload: 400,
+  invalid_manifest: 422,
+  too_many_dependencies: 422,
+  repo_not_found: 404,
+  no_package_json: 404,
+  github_rate_limited: 429,
+  too_many_redirects: 502,
+  unsupported_redirect: 502,
+  github_unreachable: 502,
+};
+
+function failureResponse(f: ManifestFailure): Response {
+  return fail(STATUS_BY_KIND[f.kind], f.message);
 }
 
 // ---------------------------------------------------------------------------
@@ -213,74 +235,6 @@ async function readInput(request: Request): Promise<ScanInput> {
 }
 
 // ---------------------------------------------------------------------------
-// Manifest pipeline
-
-type ManifestOutcome =
-  | { ok: true; manifest: DependencyManifest }
-  | { ok: false; response: Response };
-
-/** The shared upload pipeline: size/UTF-8 check, parse, dependency cap (Req 3, 4.10). */
-function manifestFromBytes(bytes: Uint8Array): ManifestOutcome {
-  const upload = validateUpload(bytes);
-  if (!upload.ok) {
-    const status = bytes.byteLength > MAX_UPLOAD_BYTES ? 413 : 400;
-    return { ok: false, response: fail(status, upload.reason) };
-  }
-
-  const parsed = parseManifest(upload.text);
-  if (!parsed.ok) return { ok: false, response: fail(422, parsed.reason) };
-
-  if (parsed.manifest.dependencies.length > MAX_DEPENDENCIES) {
-    return { ok: false, response: fail(422, MESSAGES.tooManyDependencies) };
-  }
-  return { ok: true, manifest: parsed.manifest };
-}
-
-/** Maps a non-ok Manifest_Fetch outcome to its Req 2.x message. */
-function manifestFetchFailure(result: Exclude<ManifestFetchResult, { status: "ok" | "not_found" }>): Response {
-  switch (result.status) {
-    case "rate_limited":
-      return fail(429, MESSAGES.githubRateLimited);
-    case "too_many_redirects":
-      return fail(502, MESSAGES.tooManyRedirects);
-    case "unsupported_redirect":
-      return fail(502, MESSAGES.unsupportedRedirect);
-    case "unreachable":
-      return fail(502, MESSAGES.githubUnreachable);
-  }
-}
-
-/**
- * Fetches the root package.json of `ref`. A contents 404 cannot tell a missing
- * repository from a missing file, so a Repo_Lookup on the same client decides
- * (Req 2.2, 2.3) and warms that client's alias and archive caches.
- */
-async function fetchRepoManifest(clients: ClientBundle, ref: RepoRef): Promise<ManifestOutcome> {
-  const fetched = await clients.github.fetchRootManifest(ref);
-
-  if (fetched.status === "ok") {
-    // The size limit applies to the fetched text exactly as to an upload (Req 2.4).
-    return manifestFromBytes(new TextEncoder().encode(fetched.text));
-  }
-  if (fetched.status !== "not_found") {
-    return { ok: false, response: manifestFetchFailure(fetched) };
-  }
-
-  const lookup = await clients.github.lookupRepo(ref);
-  switch (lookup.status) {
-    case "ok":
-      return { ok: false, response: fail(404, MESSAGES.noPackageJson) };
-    case "not_found":
-      return { ok: false, response: fail(404, MESSAGES.repoNotFound) };
-    case "rate_limited":
-      return { ok: false, response: fail(429, MESSAGES.githubRateLimited) };
-    default:
-      // timeout, error, or not_applicable: GitHub could not answer.
-      return { ok: false, response: fail(502, MESSAGES.githubUnreachable) };
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Defaults
 
 /** Fixed location of the bundled Haunted_Example_Manifest. Never user-supplied (Req 18.5). */
@@ -328,7 +282,7 @@ export function createScanHandler(deps: ScanHandlerDeps): (request: Request) => 
         repoRef = validated.ref;
       }
 
-      let outcome: ManifestOutcome;
+      let outcome: ManifestResult;
       let clients: ClientBundle | null = null;
       const getClients = (): ClientBundle => {
         clients ??= createClients({ token: getToken(), signal: scanAbort.signal });
@@ -345,7 +299,7 @@ export function createScanHandler(deps: ScanHandlerDeps): (request: Request) => 
       } else {
         return fail(400, MESSAGES.unsupportedRequest);
       }
-      if (!outcome.ok) return outcome.response;
+      if (!outcome.ok) return failureResponse(outcome.failure);
 
       // 4. Scan with the same per-scan client that fetched the manifest (Req 9.2).
       timer = setTimeout(() => scanAbort.abort(), deadlineMs);
