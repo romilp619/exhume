@@ -25,15 +25,15 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
 
 ## Tasks
 
-- [ ] 1. Define the Crew as Kiro custom agents
-  - [ ] 1.1 Write the Archaeologist Agent_Definition in `.kiro/agents/archaeologist.md`
+- [x] 1. Define the Crew as Kiro custom agents
+  - [x] 1.1 Write the Archaeologist Agent_Definition in `.kiro/agents/archaeologist.md`
     - Markdown with YAML front matter: `name`, a one-sentence `description`, `tools` (read files, write files, shell for running the original, web fetch for reading the published source), and `permissions` with `fs_write` allow rules for `.kiro/specs/revive-*/**` and `revived/*/CREW-LOG.md`, plus deny rules for every other path the Crew owns (`revived/*/src/**`, `revived/*/test/**`, `revived/*/package.json`, `revived/*/behavior-changes.json`, `revived/*/RESURRECTION.md`, `revived/*/certificate.json`)
     - System prompt: write the Reverse_Spec to `.kiro/specs/revive-<folder>/requirements.md` with one EARS requirement per export (signature, accepted input types, return value, thrown errors), the module formats, the exact export-name set, and a Quirks section with a concrete input, the observed output or error, and the evidence (source line or command run) for each Quirk
     - State that the Public_API must not change except for CVE Behavior_Changes; name inputs (the Original_Package source at its exact version) and outputs (the Reverse_Spec, the Crew_Log)
     - Instruct the agent to create `revived/<folder>/CREW-LOG.md` with the first line `# Crew Log` when it does not exist, to append exactly one Crew_Log_Entry as its last step using the Requirement 22 template (embedded verbatim), and never to edit or delete earlier entries
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 1.9, 1.10, 1.11, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 22.1, 22.2_
 
-  - [ ] 1.2 Write the Surgeon Agent_Definition in `.kiro/agents/surgeon.md`
+  - [x] 1.2 Write the Surgeon Agent_Definition in `.kiro/agents/surgeon.md`
     - Front matter with `tools` including shell execution for `npm install`, `npm run build -w`, `npm run typecheck -w`, `npx tsc -v`, and `node -p`; `fs_write` allow rules for `revived/*/src/**`, `revived/*/package.json`, `revived/*/CREW-LOG.md`, and deny rules for the other Crew-owned paths and `revived/*/certificate.json`
     - System prompt: port the Original_Package to strict TypeScript in `revived/<folder>/src/` with exactly the Reverse_Spec export names, CJS and ESM entry points with type declarations, named plus default exports for a CJS-only original, every Quirk reproduced including error types and messages, no import from `lib/`, `app/`, `components/`, and no `eval`, `new Function`, `vm`, or computed `require`/`import`
     - Describe the `package.json` layout from the design (Published_Name as `name` computed from `REVIVED_PACKAGE_SCOPE` in `lib/revived/config.ts` with the folder rule, semver `version`, `"type": "module"`, nested `exports` with `.d.ts`/`.d.cts` types, `"files": ["dist"]`, `test` = `vitest --run`, `typecheck`, the `"tsup"` field, devDependencies `original-<name>` pinned exactly, `typescript` `~6`, `fast-check`, `vitest`, `tsup`) and `src/tsconfig.json` from the design
@@ -42,7 +42,7 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
     - Public_API invariance statement, inputs (Reverse_Spec, Original_Package source, Workspace_Check_Outcome, build path from earlier Surgeon entry), outputs, and the Crew_Log append-only instruction with the Requirement 22 template
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 1.9, 1.10, 1.11, 1.12, 1.13, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 6.2, 6.3, 6.4, 6.8, 25.6, 25.7, 25.8, 25.9_
 
-  - [ ] 1.3 Write the Exorcist Agent_Definition in `.kiro/agents/exorcist.md`
+  - [x] 1.3 Write the Exorcist Agent_Definition in `.kiro/agents/exorcist.md`
     - Front matter with `tools` including web fetch for `https://api.osv.dev/` and shell for running tests; `fs_write` allow rules for `revived/*/src/**`, `revived/*/behavior-changes.json`, `revived/*/RESURRECTION.md`, `revived/*/CREW-LOG.md`, and deny rules for the other Crew-owned paths and `revived/*/certificate.json`
     - System prompt: query OSV.dev for the exact original version and record every advisory id in the Resurrection_Record; for each fix add a Behavior_Change_Manifest entry (CVE id, function, exact example inputs, original output or error, revived output or error), or the CVE with an empty change list when no output changes; list every Behavior_Change in RESURRECTION.md with its inputs and the Behavior_Change class in prose plus the exact Change_Predicate rule the Witness implements in `test/`; list unfixed advisories with reasons under an "Unfixed advisories" heading; change outputs only for inputs inside a documented Change_Predicate
     - State that a Behavior_Change is not complete until it is recorded in both `behavior-changes.json` and `RESURRECTION.md`; RESURRECTION.md states why the package died, what changed, the CVEs fixed, the test evidence, and names `certificate.json` as the evidence source
@@ -50,267 +50,267 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
     - Public_API invariance statement, inputs, outputs, and the Crew_Log append-only instruction with the Requirement 22 template
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.9, 1.10, 1.11, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 6.7, 21.7_
 
-  - [ ] 1.4 Write the Witness Agent_Definition in `.kiro/agents/witness.md`
+  - [x] 1.4 Write the Witness Agent_Definition in `.kiro/agents/witness.md`
     - Front matter with `tools` including shell for building and running the package tests; `fs_write` allow rules for `revived/*/test/**` and `revived/*/CREW-LOG.md`, deny rules for `revived/*/src/**` and the other Crew-owned paths and `revived/*/certificate.json`
     - System prompt: copy `scripts/templates/differential-report.ts` verbatim into `revived/<folder>/test/report.ts`; write `test/differential.prop.test.ts` with at least one property per export, each declared through `differentialProperty` with at least 1,000 runs, importing the original through the Original_Alias and the revived package through its built CJS and ESM entry points; generate `undefined`, `null`, objects, and arrays as well as well-formed inputs; assert equal results or an Identical_Error (same `name`, `message`, constructor) off the Change_Predicates and the documented reference output on them; report the input and both outputs on a difference
     - Implement each Change_Predicate in `test/change-predicates.ts` from the rule in RESURRECTION.md; write one example test per Behavior_Change_Manifest input; never modify `src/`
     - Public_API invariance statement, inputs (Reverse_Spec, `src/`, `behavior-changes.json`, `RESURRECTION.md`, the template), outputs, and the Crew_Log append-only instruction with the Requirement 22 template
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 1.9, 1.10, 1.11, 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 5.9, 5.10_
 
-  - [ ]* 1.5 Write unit tests for the Agent_Definitions in `lib/revived/agent-definitions.test.ts`
+  - [x] 1.5 Write unit tests for the Agent_Definitions in `lib/revived/agent-definitions.test.ts`
     - Parse each `.kiro/agents/*.md` front matter and body; assert `name`, `description`, `tools`, a non-empty prompt, and the path-scoped `fs_write` rules per agent
     - Assert the required prompt phrases (Public_API invariance, behavior-change recording for the Exorcist, Published_Name and Placeholder_Manifest for the Surgeon) and that the embedded Crew_Log template, filled with sample values, parses with `parseCrewLog`
     - Assert `.gitignore` does not exclude `.kiro` and that no file in `app/`, `components/`, or `lib/` (outside tests) references the Crew or a paid AI API
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.7, 1.8, 1.10, 1.12, 1.13_
 
-- [ ] 2. Set up the workspace and shared resurrection types
-  - [ ] 2.1 Configure npm workspaces and exclude `revived/` from the root checks
+- [x] 2. Set up the workspace and shared resurrection types
+  - [x] 2.1 Configure npm workspaces and exclude `revived/` from the root checks
     - Add `"workspaces": ["revived/*", "mcp/*"]` to the root `package.json`
     - Add `"revived"` to the root `tsconfig.json` `exclude` (the root TypeScript version stays `^7`)
     - Add `revived/**` to the `exclude` of both root Vitest projects in `vitest.config.ts`, so differential tests run only through each package's own `vitest --run` (they need the built `dist/`)
     - _Requirements: 6.1_
 
-  - [ ] 2.2 Define the resurrection domain types in `lib/revived/types.ts`
+  - [x] 2.2 Define the resurrection domain types in `lib/revived/types.ts`
     - `CrewAgent`, `CREW_ORDER`, `CrewLogEntry`, `CrewLogProblem`, `CrewLogCheck`, `FailureCode`, `FailureReason`, `CveFixed`, `BehaviorChange`, `CrewContribution`, `EquivalenceCertificate`, `RunReport`, `RevivalEntry`, `RevivedRegistry`, `GraveState`, `InstallSnippet`, exactly as in the design; reuse `Verdict`, `DeathCertificate`, `UnscannedDependency`, `SummaryTotals` from `lib/types.ts` unchanged
     - _Requirements: 7.1, 7.2, 13.9, 22.3_
 
-  - [ ] 2.3 Create shared fast-check arbitraries in `lib/revived/revived.arbitraries.ts`
+  - [x] 2.3 Create shared fast-check arbitraries in `lib/revived/revived.arbitraries.ts`
     - Valid_Scopes, package names accepted by the Package_Name_Validator (scoped and unscoped), Valid_Crew_Log_Entries, arbitrary Crew_Log_Entry lists, Run_Reports, valid Equivalence_Certificates (consistent `passed`/`failureReasons`, `crew` in Crew_Order), Revival_Entries, Revived_Registries, Verdicts, and Death_Certificates
     - _Requirements: 7.7, 22.7, 23.10, 24.8_
 
-- [ ] 3. Implement the Scope_Constant and Published_Name_Builder
-  - [ ] 3.1 Create `lib/revived/config.ts` exporting `REVIVED_PACKAGE_SCOPE = "@exhume"`
+- [x] 3. Implement the Scope_Constant and Published_Name_Builder
+  - [x] 3.1 Create `lib/revived/config.ts` exporting `REVIVED_PACKAGE_SCOPE = "@exhume"`
     - No env access, no I/O, no React/Next/`app/`/`components/` import
     - _Requirements: 24.1, 24.2_
 
-  - [ ] 3.2 Implement `isValidScope` and `toPublishedName` in `lib/revived/published-name.ts`
+  - [x] 3.2 Implement `isValidScope` and `toPublishedName` in `lib/revived/published-name.ts`
     - Unscoped `<name>` becomes `<scope>/<name>`; scoped `@<scope>/<name>` becomes `<scope>/<scope>__<name>`; `scope` defaults to `REVIVED_PACKAGE_SCOPE`; pure, never throws for validator-accepted names
     - _Requirements: 24.4_
 
-  - [ ]* 3.3 Write property test for the Published_Name shape in `lib/revived/published-name.prop.test.ts`
+  - [x] 3.3 Write property test for the Published_Name shape in `lib/revived/published-name.prop.test.ts`
     - **Property 1: Published_Name has the scope prefix and exactly one slash**
     - **Validates: Requirements 24.8**
 
-  - [ ] 3.4 Write the scope consistency tests required by Requirement 24
+  - [x] 3.4 Write the scope consistency tests required by Requirement 24
     - `lib/revived/config.test.ts`: fails when `REVIVED_PACKAGE_SCOPE` is not a Valid_Scope; fails when any source file in `lib/`, `app/`, `components/`, or `scripts/` other than `lib/revived/config.ts` and test files contains the literal `@exhume`
     - `lib/revived/published-name.manifests.test.ts`: reads every `revived/*/package.json`, derives the original name from the folder (`scope__name` to `@scope/name`), and fails with the folder, expected Published_Name, and actual `name` when they differ (passes with no folders present)
     - _Requirements: 24.3, 24.5, 24.9_
 
-  - [ ]* 3.5 Write unit tests for `toPublishedName` and `isValidScope` in `lib/revived/published-name.test.ts`
+  - [x] 3.5 Write unit tests for `toPublishedName` and `isValidScope` in `lib/revived/published-name.test.ts`
     - `ip` to `@exhume/ip`, `@foo/bar` to `@exhume/foo__bar`, a custom scope, and Valid_Scope boundaries (length 1 and 100, leading `.`/`_`, uppercase)
     - _Requirements: 24.4, 24.6_
 
-- [ ] 4. Implement the Crew_Log formatter, parser, and Crew_Log_Check
-  - [ ] 4.1 Implement `formatCrewLogEntry`, `formatCrewLog`, `appendCrewLogEntry`, and `parseCrewLog` in `lib/revived/crew-log.ts`
+- [x] 4. Implement the Crew_Log formatter, parser, and Crew_Log_Check
+  - [x] 4.1 Implement `formatCrewLogEntry`, `formatCrewLog`, `appendCrewLogEntry`, and `parseCrewLog` in `lib/revived/crew-log.ts`
     - Exact Requirement 22 block layout with `\n` endings and one preceding blank line; `formatCrewLog` starts with `# Crew Log`
     - Parser strips one trailing `\r` per line, splits at `## Crew entry`, keeps only exactly-shaped blocks whose values form a Valid_Crew_Log_Entry (real calendar date, single-line trimmed paths, summary of at most 200 chars), ignores everything else, never throws
     - _Requirements: 22.1, 22.3, 22.4, 22.5, 22.6, 22.11_
 
-  - [ ]* 4.2 Write property test for parser totality in `lib/revived/crew-log.prop.test.ts`
+  - [x] 4.2 Write property test for parser totality in `lib/revived/crew-log.prop.test.ts`
     - **Property 5: The crew log parser is total**
     - **Validates: Requirements 22.6**
 
-  - [ ]* 4.3 Write property test for the single-entry round trip
+  - [x] 4.3 Write property test for the single-entry round trip
     - **Property 6: Formatting then parsing one entry round-trips**
     - **Validates: Requirements 22.7**
 
-  - [ ]* 4.4 Write property test for the list round trip
+  - [x] 4.4 Write property test for the list round trip
     - **Property 7: Formatting then parsing a list round-trips**
     - **Validates: Requirements 22.8**
 
-  - [ ]* 4.5 Write property test for format/parse idempotence over arbitrary text
+  - [x] 4.5 Write property test for format/parse idempotence over arbitrary text
     - **Property 8: Format and parse are idempotent over arbitrary text**
     - **Validates: Requirements 22.9**
 
-  - [ ]* 4.6 Write property test for append preserving earlier entries
+  - [x] 4.6 Write property test for append preserving earlier entries
     - **Property 9: Appending an entry preserves earlier entries**
     - **Validates: Requirements 22.10**
 
-  - [ ] 4.7 Implement `checkCrewLog` in `lib/revived/crew-log.ts`
+  - [x] 4.7 Implement `checkCrewLog` in `lib/revived/crew-log.ts`
     - First-entry positions only; later entries ignored; one `missing-agent` per absent agent in Crew_Order; one `out-of-order` per consecutive present pair whose first positions invert; ok iff no problems; pure
     - _Requirements: 23.2, 23.3, 23.4, 23.5, 23.6, 23.15_
 
-  - [ ]* 4.8 Write property test for check totality in `lib/revived/crew-log-check.prop.test.ts`
+  - [x] 4.8 Write property test for check totality in `lib/revived/crew-log-check.prop.test.ts`
     - **Property 10: The crew log check is total**
     - **Validates: Requirements 23.10**
 
-  - [ ]* 4.9 Write property test for missing agents
+  - [x] 4.9 Write property test for missing agents
     - **Property 11: Every absent agent yields a missing-agent problem**
     - **Validates: Requirements 23.11, 23.4**
 
-  - [ ]* 4.10 Write property test for in-order logs with later entries
+  - [x] 4.10 Write property test for in-order logs with later entries
     - **Property 12: All four agents in Crew_Order pass, with any later entries**
     - **Validates: Requirements 23.12, 23.3**
 
-  - [ ]* 4.11 Write property test for out-of-order logs
+  - [x] 4.11 Write property test for out-of-order logs
     - **Property 13: All four present but out of order yields only out-of-order problems**
     - **Validates: Requirements 23.13**
 
-  - [ ]* 4.12 Write property test for invariance under later entries
+  - [x] 4.12 Write property test for invariance under later entries
     - **Property 14: Later entries from an already-present agent do not change the result**
     - **Validates: Requirements 23.14**
 
-  - [ ]* 4.13 Write unit tests in `lib/revived/crew-log.test.ts`
+  - [x] 4.13 Write unit tests in `lib/revived/crew-log.test.ts`
     - CRLF input, invalid dates (`2026-02-30`), a 201-char summary, blocks with extra lines, a second Exorcist entry accepted, Surgeon before Archaeologist reported as `out-of-order`
     - _Requirements: 22.3, 22.5, 23.3, 23.5_
 
-- [ ] 5. Implement the Run_Report parser and the Equivalence_Certificate parser, printer, and builder
-  - [ ] 5.1 Implement `parseRunReport` in `lib/revived/run-report.ts`
+- [x] 5. Implement the Run_Report parser and the Equivalence_Certificate parser, printer, and builder
+  - [x] 5.1 Implement `parseRunReport` in `lib/revived/run-report.ts`
     - Pure: JSONL text (one `{name, runs, passed}` per line) plus the vitest exit status to a `RunReport`; empty text or a non-zero exit gives `completed: false`; malformed lines make the report incomplete; never throws
     - _Requirements: 5.8, 8.2, 8.8_
 
-  - [ ]* 5.2 Write unit tests in `lib/revived/run-report.test.ts`
+  - [x] 5.2 Write unit tests in `lib/revived/run-report.test.ts`
     - Empty file, one passing and one failing property, a malformed line, a non-zero exit
     - _Requirements: 5.8, 8.8_
 
-  - [ ] 5.3 Implement `parseCertificate` and `printCertificate` in `lib/revived/certificate.ts`
+  - [x] 5.3 Implement `parseCertificate` and `printCertificate` in `lib/revived/certificate.ts`
     - Parser validates every field of Requirement 7.1 in declared order and names the first offending field; `schemaVersion` must be 1; `passed`/`failureReasons` consistency names `failureReasons`; malformed or out-of-order `crew` names `crew`; never throws
     - Printer uses the fixed field order, two-space indentation, and a trailing newline
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.9, 7.10, 7.11_
 
-  - [ ]* 5.4 Write property test for parser totality in `lib/revived/certificate.prop.test.ts`
+  - [x] 5.4 Write property test for parser totality in `lib/revived/certificate.prop.test.ts`
     - **Property 15: The certificate parser is total**
     - **Validates: Requirements 7.5**
 
-  - [ ]* 5.5 Write property test for the print/parse round trip
+  - [x] 5.5 Write property test for the print/parse round trip
     - **Property 16: Parsing the printed certificate round-trips**
     - **Validates: Requirements 7.7**
 
-  - [ ]* 5.6 Write property test for idempotent printing
+  - [x] 5.6 Write property test for idempotent printing
     - **Property 17: Printing is idempotent**
     - **Validates: Requirements 7.8**
 
-  - [ ]* 5.7 Write property test for typed parse errors
+  - [x] 5.7 Write property test for typed parse errors
     - **Property 18: Invalid certificates return a typed error naming the first offending field**
     - **Validates: Requirements 7.4, 7.9, 7.10, 7.11**
 
-  - [ ] 5.8 Implement `buildCertificate` in `lib/revived/certificate.ts`
+  - [x] 5.8 Implement `buildCertificate` in `lib/revived/certificate.ts`
     - `properties` = count, `totalInputs` = sum of runs, `passed` iff completed, at least one property, all passed, `totalInputs >= 1`, no record findings, crew log readable, Crew_Log_Check ok
     - One Failure_Reason per cause with the codes of Requirement 9.9; crew problems name every agent and pair; `failureReasons` empty when `passed`
     - `crew` from the entries: one Crew_Contribution per present agent, Crew_Order, `firstEntryDate` from the first entry; empty `crew` when the log is unreadable
     - Typed error naming the property for a negative or non-integer run count; deterministic, no I/O, no clock or env, never throws
     - _Requirements: 8.12, 9.1, 9.2, 9.3, 9.4, 9.5, 9.6, 9.7, 9.8, 9.9, 9.10, 9.11, 9.12, 23.7, 23.8, 23.9_
 
-  - [ ] 5.9 Implement the Behavior_Change_Manifest parser and Resurrection_Record check in `lib/revived/certificate.ts`
+  - [x] 5.9 Implement the Behavior_Change_Manifest parser and Resurrection_Record check in `lib/revived/certificate.ts`
     - `parseBehaviorChangeManifest(text)` returns `{ cvesFixed, behaviorChanges }` or a typed error, never throws
     - `checkResurrectionRecord(manifest, recordText)` returns one `RecordCheckFinding` per CVE id, and per Behavior_Change whose CVE id, function name, or JSON-serialized example input does not appear in the record text
     - _Requirements: 8.4, 8.5_
 
-  - [ ] 5.10 Write property test for property and input counts in `lib/revived/certificate-builder.prop.test.ts`
+  - [x] 5.10 Write property test for property and input counts in `lib/revived/certificate-builder.prop.test.ts`
     - **Property 19: properties and totalInputs follow the Run_Report**
     - **Validates: Requirements 9.1, 9.2**
 
-  - [ ] 5.11 Write property test for `passed` and failure reasons
+  - [x] 5.11 Write property test for `passed` and failure reasons
     - **Property 20: passed holds exactly when there are no failure reasons**
     - **Validates: Requirements 9.3, 9.10**
 
-  - [ ] 5.12 Write property test for builder determinism
+  - [x] 5.12 Write property test for builder determinism
     - **Property 21: The builder is deterministic**
     - **Validates: Requirements 9.4**
 
-  - [ ] 5.13 Write property test for monotonicity in failures and crew problems
+  - [x] 5.13 Write property test for monotonicity in failures and crew problems
     - **Property 22: Adding any failing cause never flips passed to true**
     - **Validates: Requirements 9.6, 9.11**
 
-  - [ ] 5.14 Write property test for builder totality
+  - [x] 5.14 Write property test for builder totality
     - **Property 23: The builder is total**
     - **Validates: Requirements 9.7**
 
-  - [ ] 5.15 Write property test for the `crew` field
+  - [x] 5.15 Write property test for the `crew` field
     - **Property 24: crew is derived from the entries in Crew_Order**
     - **Validates: Requirements 9.12**
 
-  - [ ]* 5.16 Write unit tests in `lib/revived/certificate.test.ts`
+  - [x] 5.16 Write unit tests in `lib/revived/certificate.test.ts`
     - Each Failure_Reason code once, a negative run count error, a `schemaVersion: 2` error, a record finding for a missing example input, manifest parse errors
     - _Requirements: 7.9, 8.5, 9.5, 9.9_
 
-- [ ] 6. Implement the Registry_Builder, Revival_Matcher, and Grave_State_Resolver
-  - [ ] 6.1 Implement `buildRegistry`, `printRegistry`, and `parseRegistry` in `lib/revived/registry.ts`
+- [x] 6. Implement the Registry_Builder, Revival_Matcher, and Grave_State_Resolver
+  - [x] 6.1 Implement `buildRegistry`, `printRegistry`, and `parseRegistry` in `lib/revived/registry.ts`
     - Entries only for `passed` certificates; drop every package named on two certificates; `publishedName` from `toPublishedName` with the optional scope; copy `crew`; order by package name in code-point order; deterministic printing; pure and total
     - Return the excluded and duplicate package names alongside the registry so the script can print them
     - _Requirements: 12.3, 12.5, 12.6, 12.7, 12.8, 12.9, 12.10, 12.11, 24.5, 24.6_
 
-  - [ ] 6.2 Write property test for entry faithfulness in `lib/revived/registry.prop.test.ts`
+  - [x] 6.2 Write property test for entry faithfulness in `lib/revived/registry.prop.test.ts`
     - **Property 25: Only passed certificates become entries, each faithful to its certificate**
     - **Validates: Requirements 12.3, 12.5, 12.8**
 
-  - [ ] 6.3 Write property test for order independence
+  - [x] 6.3 Write property test for order independence
     - **Property 26: The registry is independent of input order**
     - **Validates: Requirements 12.7, 12.9**
 
-  - [ ] 6.4 Write property test for the registry round trip
+  - [x] 6.4 Write property test for the registry round trip
     - **Property 27: Printing then parsing the registry round-trips**
     - **Validates: Requirements 12.10**
 
-  - [ ] 6.5 Write property test for registry builder totality
+  - [x] 6.5 Write property test for registry builder totality
     - **Property 28: The registry builder is total**
     - **Validates: Requirements 12.11**
 
-  - [ ] 6.6 Implement `matchRevival` and `resolveGraveState` in `lib/revived/registry.ts`
+  - [x] 6.6 Implement `matchRevival` and `resolveGraveState` in `lib/revived/registry.ts`
     - Exact, case-sensitive name and version comparison; null Resolved_Version never matches; `revived` iff verdict is not `healthy` and a match exists, otherwise the verdict; inputs left unchanged; pure
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8, 13.9, 13.10_
 
-  - [ ]* 6.7 Write property test for the revived condition in `lib/revived/grave-state.prop.test.ts`
+  - [x] 6.7 Write property test for the revived condition in `lib/revived/grave-state.prop.test.ts`
     - **Property 29: Revived exactly when not healthy and matched**
     - **Validates: Requirements 13.4, 13.8**
 
-  - [ ]* 6.8 Write property test for resolver totality
+  - [x] 6.8 Write property test for resolver totality
     - **Property 30: The resolver is total**
     - **Validates: Requirements 13.7**
 
-  - [ ]* 6.9 Write property test for exact matching
+  - [x] 6.9 Write property test for exact matching
     - **Property 31: Matching requires an exact name and resolved-version match**
     - **Validates: Requirements 13.1, 13.2, 13.3**
 
-  - [ ]* 6.10 Write property test for certificate immutability
+  - [x] 6.10 Write property test for certificate immutability
     - **Property 32: Grave state derivation leaves the certificate unchanged**
     - **Validates: Requirements 13.9**
 
-  - [ ]* 6.11 Write unit tests in `lib/revived/registry.test.ts`
+  - [x] 6.11 Write unit tests in `lib/revived/registry.test.ts`
     - Empty list, a failing certificate excluded, a duplicate pair dropped, `IP` vs `ip` no match, healthy plus match stays `healthy`
     - _Requirements: 12.4, 12.5, 13.3, 13.5_
 
-- [ ] 7. Implement the Install_Snippet_Builder and the revived-aware summary
-  - [ ] 7.1 Implement `buildInstallSnippet` in `lib/revived/install-snippet.ts`
+- [x] 7. Implement the Install_Snippet_Builder and the revived-aware summary
+  - [x] 7.1 Implement `buildInstallSnippet` in `lib/revived/install-snippet.ts`
     - Published_Name from `toPublishedName` with the optional scope; dependency line `"<name>": "npm:<Published_Name>@<Revived_Version>"` written with `JSON.stringify` for key and value; command `npm install <name>@npm:<Published_Name>@<Revived_Version>`; pure, never throws
     - _Requirements: 17.1, 17.2, 17.4, 24.5, 24.6_
 
-  - [ ]* 7.2 Write property test for the dependency line in `lib/revived/install-snippet.prop.test.ts`
+  - [x] 7.2 Write property test for the dependency line in `lib/revived/install-snippet.prop.test.ts`
     - **Property 3: The dependency line is valid single-key JSON naming the original package**
     - **Validates: Requirements 17.2, 17.3**
 
-  - [ ]* 7.3 Write property test for snippet builder totality
+  - [x] 7.3 Write property test for snippet builder totality
     - **Property 4: The install snippet builder is total**
     - **Validates: Requirements 17.4**
 
-  - [ ]* 7.4 Write property test for Published_Name agreement in `lib/revived/published-name-agreement.prop.test.ts`
+  - [x] 7.4 Write property test for Published_Name agreement in `lib/revived/published-name-agreement.prop.test.ts`
     - **Property 2: Registry and install snippet agree on the Published_Name**
     - **Validates: Requirements 24.7**
 
-  - [ ] 7.5 Implement `buildGraveSummary` in `lib/revived/summary.ts`
+  - [x] 7.5 Implement `buildGraveSummary` in `lib/revived/summary.ts`
     - Count each certificate by its Grave_State (via `matchRevival` and `resolveGraveState`), unscanned stays unscanned, vulnerability total as in `buildSummary`, `revived: 0` for an empty registry
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5_
 
-  - [ ]* 7.6 Write property test for summary buckets in `lib/revived/summary.prop.test.ts`
+  - [x] 7.6 Write property test for summary buckets in `lib/revived/summary.prop.test.ts`
     - **Property 33: Every dependency is counted in exactly one bucket and the buckets sum to the total**
     - **Validates: Requirements 18.2, 18.3**
 
-  - [ ]* 7.7 Write unit tests in `lib/revived/install-snippet.test.ts` and `lib/revived/summary.test.ts`
+  - [x] 7.7 Write unit tests in `lib/revived/install-snippet.test.ts` and `lib/revived/summary.test.ts`
     - Snippet for `ip` and for a scoped name with a quote-free and an escaped value; empty registry reproduces `buildSummary` counts; vulnerability total unchanged by revival
     - _Requirements: 17.1, 18.4, 18.5_
 
-- [ ] 8. Write the differential test helper template
-  - [ ] 8.1 Implement `differentialProperty` in `scripts/templates/differential-report.ts`
+- [x] 8. Write the differential test helper template
+  - [x] 8.1 Implement `differentialProperty` in `scripts/templates/differential-report.ts`
     - Self-contained (imports only `fast-check`, `vitest`, `node:fs`), no import from `lib/`, so the Witness can copy it verbatim into `revived/<folder>/test/report.ts`
     - Declares one vitest test per property, runs at least 1,000 fast-check iterations (rejects a lower `numRuns`), counts predicate invocations, appends one `{name, runs, passed}` JSON line to the path in `RESURRECTION_RUN_REPORT` when set, and rethrows failures with the counterexample so vitest fails
     - _Requirements: 5.7, 5.8, 5.9_
 
-  - [ ]* 8.2 Write unit tests in `scripts/templates/differential-report.test.ts`
+  - [x] 8.2 Write unit tests in `scripts/templates/differential-report.test.ts`
     - Run a passing and a failing property against a temp `RESURRECTION_RUN_REPORT` file and check that `parseRunReport` reads the names, outcomes, and run counts back
     - _Requirements: 5.8_
 
-- [ ] 9. Implement the Certifier
-  - [ ] 9.1 Implement `scripts/certify.ts` and add `"certify": "tsx scripts/certify.ts"` to the root `package.json`
+- [x] 9. Implement the Certifier
+  - [x] 9.1 Implement `scripts/certify.ts` and add `"certify": "tsx scripts/certify.ts"` to the root `package.json`
     - Validate `<name>` with the Package_Name_Validator, resolve `revived/<folder>` by the folder rule, confirm the path stays inside `revived/`; on a missing, invalid, or unmatched name print the problem, write nothing, exit non-zero
     - Read `gitCommit` and `workingTreeClean` with fixed-argument `git` calls; if git is unavailable or there is no commit print the cause, write nothing, exit non-zero
     - Build (`npm run build -w revived/<folder>`) and run tests (`npm test -w revived/<folder>`) as child processes with fixed commands and argument lists, no shell, `RESURRECTION_RUN_REPORT` set to a fresh temp file; a failed build or any failing vitest test (including Behavior_Change example tests) yields an incomplete Run_Report
@@ -318,11 +318,11 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
     - Call `buildCertificate` and `printCertificate`, write `certificate.json`, print every Failure_Reason and failing property name, exit 0 only when `passed`; inject the process runner, git reader, filesystem, and clock so the script is testable; read no env var whose value goes into a file
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 8.12, 8.13, 19.4, 23.1, 23.7, 23.8, 23.9_
 
-  - [ ]* 9.2 Write integration tests in `scripts/certify.test.ts`
+  - [x] 9.2 Write integration tests in `scripts/certify.test.ts`
     - Fake runner, git, filesystem, and clock: passing run exits 0; failing property, empty report, record mismatch, missing crew log, out-of-order crew log each write `passed: false` with the right reason and exit non-zero; invalid name and missing git write nothing; `<name>` is never passed through a shell
     - _Requirements: 8.5, 8.6, 8.7, 8.8, 8.9, 8.10, 8.11, 23.7, 23.8_
 
-- [ ] 10. Checkpoint - Ensure all tests pass
+- [x] 10. Checkpoint - Ensure all tests pass
   - Run `npx vitest --run` and `npx tsc --noEmit`. Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 11. Revive `ip@2.0.1`
@@ -447,7 +447,7 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
     - Add `"build-registry": "tsx scripts/build-registry.ts"` and change `build` to `npm run build-registry && next build`
     - _Requirements: 12.1, 12.2, 12.4, 12.5, 19.4, 19.5_
 
-  - [ ]* 15.2 Write integration tests in `scripts/build-registry.test.ts`
+  - [ ] 15.2 Write integration tests in `scripts/build-registry.test.ts`
     - Fake filesystem with a passing, a failing, an unparseable, and a duplicate certificate; assert the written registry and printed messages
     - _Requirements: 12.2, 12.4, 12.5_
 
@@ -472,7 +472,7 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
     - For `revived`, render `RevivedGrave` and the badge with the button's accessible name `<package name> Revived`; other states unchanged and without a badge
     - _Requirements: 14.1, 14.4, 15.1, 15.2_
 
-  - [ ]* 16.4 Write component tests in `components/graveyard/RevivedGrave.test.tsx`
+  - [ ] 16.4 Write component tests in `components/graveyard/RevivedGrave.test.tsx`
     - Label, original verdict text, accessible name, reduced-motion rendering, badge only for `revived`
     - _Requirements: 14.3, 14.4, 14.5, 15.1, 15.2, 15.3_
 
@@ -486,7 +486,7 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
     - When the Grave_State is `revived`, show the badge in the heading area and the Resurrection_Section; otherwise render exactly as today; keep the focus trap, Esc-to-close, and focus restoration
     - _Requirements: 15.4, 16.1, 16.9, 16.11_
 
-  - [ ]* 16.7 Write component tests in `components/graveyard/ResurrectionSection.test.tsx` and extend `DeathCertificateDrawer.test.tsx`
+  - [ ] 16.7 Write component tests in `components/graveyard/ResurrectionSection.test.tsx` and extend `DeathCertificateDrawer.test.tsx`
     - Every field, CVE link attributes and encoding, empty-state texts, "Revived by:" order, snippet text, copy success and failure messages, script-like strings rendered as text, drawer unchanged and focus behavior kept
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.6, 16.9, 16.10, 16.11, 16.12, 17.5, 17.6, 17.7, 17.8_
 
@@ -499,11 +499,11 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
     - Import `lib/revived/registry.generated.json` as static data, validate it with `parseRegistry`, and pass it to `Graveyard`; no fetch, no server storage
     - _Requirements: 12.13, 19.1, 19.2_
 
-  - [ ]* 16.10 Write component tests in `components/graveyard/Graveyard.test.tsx`
+  - [ ] 16.10 Write component tests in `components/graveyard/Graveyard.test.tsx`
     - Empty registry renders every Grave at its verdict with Revived 0; a matched `dead` certificate renders a Revived_Grave, opens the drawer on click, Enter, and Space, and returns focus on close
     - _Requirements: 13.11, 14.6, 18.1, 18.5_
 
-  - [ ]* 16.11 Write offline and secret-safety tests in `lib/revived/offline.test.ts`
+  - [ ] 16.11 Write offline and secret-safety tests in `lib/revived/offline.test.ts`
     - No `fetch` or external URL in `lib/revived/` (except OSV link text in components), no `process.env` in `scripts/certify.ts` or `scripts/build-registry.ts` values written to files, no token-like strings in any `certificate.json`, `behavior-changes.json`, `RESURRECTION.md`, `CREW-LOG.md`, or Agent_Definition, and `build-registry` runs without `GITHUB_TOKEN`
     - _Requirements: 1.8, 19.1, 19.3, 19.4, 19.5_
 
@@ -516,7 +516,7 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
     - `checkFixtureMerge(fixture, baseline, isIpRequest)` returns findings naming a changed capture time, a missing or changed key, or an added key that is not a request for `ip` or `indutny/node-ip`
     - _Requirements: 20.19, 20.20, 20.21_
 
-  - [ ]* 18.2 Write unit tests in `lib/__fixtures__/haunted-example/merge-baseline.test.ts`
+  - [ ] 18.2 Write unit tests in `lib/__fixtures__/haunted-example/merge-baseline.test.ts`
     - Identical fixture passes; a changed body, changed capture time, removed key, and foreign added key each produce the named finding
     - _Requirements: 20.20, 20.21_
 
@@ -530,7 +530,7 @@ Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts
     - Add `ip: "dead"` to `EXPECTED_VERDICTS`
     - _Requirements: 20.3, 20.4, 20.15, 20.16, 20.17, 20.18_
 
-  - [ ]* 18.5 Write unit tests for Merge_Mode in `scripts/record-haunted-fixture.test.ts`
+  - [ ] 18.5 Write unit tests for Merge_Mode in `scripts/record-haunted-fixture.test.ts`
     - Fake transport: only `ip` requests sent, existing entries unchanged, a duplicate key and a serialized token each abort without writing
     - _Requirements: 20.15, 20.16, 20.18_
 

@@ -15,7 +15,7 @@ export default defineConfig({
           name: "node",
           environment: "node",
           include: ["**/*.test.ts"],
-          exclude: ["**/node_modules/**", ".next/**"],
+          exclude: ["**/node_modules/**", ".next/**", "revived/**"],
         },
       },
       {
@@ -24,7 +24,7 @@ export default defineConfig({
           name: "jsdom",
           environment: "jsdom",
           include: ["**/*.test.tsx"],
-          exclude: ["**/node_modules/**", ".next/**"],
+          exclude: ["**/node_modules/**", ".next/**", "revived/**"],
           setupFiles: ["./vitest.setup.ts"],
         },
       },
