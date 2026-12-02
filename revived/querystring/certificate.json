@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "package": "querystring",
+  "originalVersion": "0.2.1",
+  "revivedVersion": "1.0.0",
+  "properties": 3,
+  "totalInputs": 6000,
+  "passed": true,
+  "cvesFixed": [],
+  "behaviorChanges": [],
+  "testedAt": "2026-12-02T09:49:31.292Z",
+  "gitCommit": "39568e63ede8f84782862dd815d7e63f5e43a7ee",
+  "workingTreeClean": false,
+  "crew": [
+    {
+      "agent": "Archaeologist",
+      "firstEntryDate": "2026-12-02"
+    },
+    {
+      "agent": "Surgeon",
+      "firstEntryDate": "2026-12-02"
+    },
+    {
+      "agent": "Exorcist",
+      "firstEntryDate": "2026-12-02"
+    },
+    {
+      "agent": "Witness",
+      "firstEntryDate": "2026-12-02"
+    }
+  ],
+  "failureReasons": []
+}

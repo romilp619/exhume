@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { RevivalEntry, RevivedRegistry } from "@/lib/revived/types";
 import { sortCertificates } from "@/lib/summary";
 import type {
   DataGap,
@@ -283,6 +284,128 @@ describe("Graveyard", () => {
     });
   });
 
+  describe("revived registry", () => {
+    const revivalEntry: RevivalEntry = {
+      package: "request",
+      originalVersion: "2.88.2",
+      revivedVersion: "2.88.3",
+      publishedName: "@exhume/request",
+      properties: 12,
+      totalInputs: 1200,
+      cvesFixed: [{ id: "GHSA-p8p7-x288-28g6", summary: "SSRF in request" }],
+      behaviorChanges: [],
+      crew: [{ agent: "Archaeologist", firstEntryDate: "2025-05-01" }],
+      testedAt: "2025-05-20T00:00:00.000Z",
+      gitCommit: "a".repeat(40),
+    };
+    const registry: RevivedRegistry = { entries: [revivalEntry] };
+
+    function revivableResult(): ScanResult {
+      return makeResult({
+        certificates: sortCertificates([
+          makeCertificate({
+            name: "request",
+            resolvedVersion: "2.88.2",
+            verdict: "dead",
+            deadScore: 95,
+          }),
+          makeCertificate({ name: "lodash", verdict: "at-risk", deadScore: 50 }),
+          makeCertificate({ name: "zod", verdict: "healthy", deadScore: 0 }),
+        ]),
+      });
+    }
+
+    it("renders every Grave at its verdict and Revived 0 when the registry is empty", () => {
+      const result = mixedResult();
+      render(<Graveyard result={result} registry={{ entries: [] }} />);
+      const buttons = graveButtons();
+      expect(buttons).toHaveLength(result.certificates.length);
+      result.certificates.forEach((certificate, index) => {
+        expect(buttons[index]).toHaveAttribute("data-verdict", certificate.verdict);
+        expect(buttons[index]).not.toHaveAttribute("data-grave-state");
+      });
+      expect(screen.queryByText("Resurrection available")).not.toBeInTheDocument();
+      expect(statValue("Revived")).toBe("0");
+      expect(statValue("Dead")).toBe("2");
+    });
+
+    it("renders a matched dead certificate as a Revived_Grave and counts it as revived", () => {
+      render(<Graveyard result={revivableResult()} registry={registry} />);
+      const grave = screen.getByRole("button", { name: "request Revived" });
+      expect(grave).toHaveAttribute("data-grave-state", "revived");
+      expect(within(grave).getByText("Resurrection available")).toBeInTheDocument();
+      expect(graveButton("lodash")).toHaveAccessibleName("lodash, At risk");
+      expect(graveButton("zod")).toHaveAccessibleName("zod, Healthy");
+      expect(statValue("Revived")).toBe("1");
+      expect(statValue("Dead")).toBe("0");
+      expect(statValue("At risk")).toBe("1");
+    });
+
+    it("keeps the verdict when the resolved version differs from the registry entry", () => {
+      const result = makeResult({
+        certificates: [makeCertificate({ name: "request", resolvedVersion: "2.88.1", verdict: "dead" })],
+      });
+      render(<Graveyard result={result} registry={registry} />);
+      expect(screen.getByRole("button", { name: "request, Dead" })).toBeInTheDocument();
+      expect(statValue("Revived")).toBe("0");
+    });
+
+    it("opens the drawer with the Resurrection section on click and returns focus on close", async () => {
+      const user = userEvent.setup();
+      render(<Graveyard result={revivableResult()} registry={registry} />);
+      const grave = screen.getByRole("button", { name: "request Revived" });
+
+      await user.click(grave);
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByRole("heading", { name: "Resurrection" })).toBeInTheDocument();
+      expect(within(dialog).getByText("Resurrection available")).toBeInTheDocument();
+
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(grave).toHaveFocus();
+    });
+
+    it("opens the drawer with Enter and returns focus on Esc", async () => {
+      const user = userEvent.setup();
+      render(<Graveyard result={revivableResult()} registry={registry} />);
+      const grave = screen.getByRole("button", { name: "request Revived" });
+
+      grave.focus();
+      expect(grave).toHaveFocus();
+      await user.keyboard("{Enter}");
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByRole("heading", { name: "Resurrection" })).toBeInTheDocument();
+
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(grave).toHaveFocus();
+    });
+
+    it("opens the drawer with Space and returns focus on close", async () => {
+      const user = userEvent.setup();
+      render(<Graveyard result={revivableResult()} registry={registry} />);
+      const grave = screen.getByRole("button", { name: "request Revived" });
+
+      grave.focus();
+      await user.keyboard(" ");
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).getByRole("heading", { name: "Resurrection" })).toBeInTheDocument();
+
+      await user.click(within(dialog).getByRole("button", { name: "Close" }));
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(grave).toHaveFocus();
+    });
+
+    it("shows no Resurrection section in the drawer of a Grave that is not revived", async () => {
+      const user = userEvent.setup();
+      render(<Graveyard result={revivableResult()} registry={registry} />);
+      await user.click(graveButton("lodash"));
+      const dialog = screen.getByRole("dialog");
+      expect(within(dialog).queryByRole("heading", { name: "Resurrection" })).not.toBeInTheDocument();
+      expect(within(dialog).queryByText("Resurrection available")).not.toBeInTheDocument();
+    });
+  });
+
   describe("summary totals", () => {
     it("shows dependencies, dead, at-risk and vulnerability totals", () => {
       const certificates = sortCertificates([
@@ -304,6 +427,7 @@ describe("Graveyard", () => {
       expect(statValue("Dependencies")).toBe("4");
       expect(statValue("Dead")).toBe("1");
       expect(statValue("At risk")).toBe("2");
+      expect(statValue("Revived")).toBe("0");
       expect(statValue("Vulnerabilities")).toBe("2 vulnerabilities");
       expect(
         within(screen.getByRole("region", { name: "Scan summary" })).queryByText("Unscanned"),
@@ -323,18 +447,22 @@ describe("Graveyard", () => {
     });
 
     it("labels the vulnerability total as a minimum when vulnerability data is unknown", () => {
+      const vulnerabilities = [1, 2, 3].map((n) => ({
+        id: `GHSA-${n}`,
+        severity: "high" as const,
+        summary: `v${n}`,
+        fixedVersion: null,
+      }));
       const certificates = [
-        makeCertificate({ name: "a", verdict: "at-risk", sources: { ...ALL_OK, osv: "timeout" } }),
+        makeCertificate({
+          name: "a",
+          verdict: "at-risk",
+          vulnerabilities,
+          sources: { ...ALL_OK, osv: "timeout" },
+        }),
       ];
-      render(
-        <Graveyard
-          result={makeResult({
-            certificates,
-            summary: { vulnerabilityTotal: 12, vulnerabilityTotalIsMinimum: true },
-          })}
-        />,
-      );
-      expect(statValue("Vulnerabilities")).toBe("at least 12 vulnerabilities");
+      render(<Graveyard result={makeResult({ certificates })} />);
+      expect(statValue("Vulnerabilities")).toBe("at least 3 vulnerabilities");
     });
 
     it("shows the unscanned count when there are unscanned dependencies", () => {

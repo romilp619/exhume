@@ -1112,16 +1112,20 @@ Plus the remaining UI EXAMPLE criteria and accessibility behavior: empty-result 
 
 **Manifest.** A static `package.json` bundled with Exhume at `lib/haunted-example.json`, read by the route handler from disk with no user-supplied path or content (Req 18.5). Its contents are fixed by Req 18.3–18.4:
 
-- `dependencies`: `request` `2.88.2`, `left-pad` `1.3.0`, `node-uuid` `1.4.8`, `querystring` `0.2.1`, `har-validator` `5.1.5`, `lodash` `4.17.15`, `minimist` `1.2.0`, `express` `4.17.1`, `moment` `2.29.1`, `axios` `0.21.0`, `react` `^19.0.0`, `zod` `^4.0.0`.
+- `dependencies`: `request` `2.88.2`, `left-pad` `1.3.0`, `node-uuid` `1.4.8`, `querystring` `0.2.1`, `ip` `2.0.1`, `har-validator` `5.1.5`, `lodash` `4.17.15`, `minimist` `1.2.0`, `express` `4.17.1`, `moment` `2.29.1`, `axios` `0.21.0`, `react` `^19.0.0`, `zod` `^4.0.0`.
 - `devDependencies`: `tslint` `6.1.3`, `node-sass` `9.0.0`.
 
+That is 13 `dependencies` and 2 `devDependencies`, 15 Dependencies in total. `ip` `2.0.1` was added by the `resurrection` spec (Requirement 20, amending Req 18.3 and 18.11).
+
 **Fixture.** `lib/__fixtures__/haunted-example/` holds the `Haunted_Example_Fixture`: the recorded npm registry metadata, npm weekly-download counts, OSV.dev responses, and GitHub Repo_Lookup responses (including the `stevemao/left-pad` → `left-pad/left-pad` redirect response) captured from the live services on 1 Dec 2026, plus a `captureTime` field holding that instant (Req 18.6). Responses are stored as JSON keyed by HTTP method + request URL so the transport can look each one up exactly. The caret ranges `react` `^19.0.0` and `zod` `^4.0.0` are pinned by whatever the recorded registry metadata resolved to on the capture date (Req 18.7).
+
+**Merge_Mode and Pre_Merge_Baseline** (`resurrection` Requirement 20). The `ip` entries were not part of the original recording. The Fixture_Recorder's Merge_Mode takes a list of package names (here `ip`), sends live requests only for those packages, and adds the recorded responses to `responses.json` under the existing `captureTime` of 1 Dec 2026, leaving every pre-existing entry and the `captureTime` byte-for-byte unchanged. It writes no file and exits non-zero when a recorded request key already exists or a write check fails (every request succeeded, no token value or `authorization` header, expected verdicts for all 15 Dependencies). The committed `lib/__fixtures__/haunted-example/pre-merge-baseline.json` holds the pre-merge `captureTime` and the SHA-256 hash of each pre-merge response, and a Fixture_Merge_Check test verifies that the merged fixture kept every pre-merge entry unchanged and that every added request key belongs to `ip` or to the repository of `ip`.
 
 **Fixture_Transport.** A test double injected in place of `fetchJson`'s underlying `fetch` (through the `ClientBundle`), it serves every API_Client response from the fixture and makes no live request (Req 18.8). A request whose method+URL is not in the fixture fails the test with an error naming the missing request (Req 18.9), so the fixture cannot silently drift from the code's request shape.
 
 **Haunted verdict test** (`lib/scan.haunted.test.ts`, example-based). Runs `runScan` on the parsed manifest with `scanTime` set to the fixture's `captureTime` (Req 18.10) and the `Fixture_Transport` as the client bundle, then asserts the verdicts of Req 18.11–18.13:
 
-- `dead`: `request`, `left-pad`, `node-uuid`, `querystring`, `har-validator`, `tslint`, `node-sass`.
+- `dead`: `request`, `left-pad`, `node-uuid`, `querystring`, `ip`, `har-validator`, `tslint`, `node-sass`.
 - `at-risk`: `lodash`, `minimist`, `express`, `moment`, `axios`.
 - `healthy`: `react`, `zod`.
 
@@ -1135,7 +1139,8 @@ Fixing `scanTime` to the capture time makes the day-based weights and therefore 
 - `minimist` `1.2.0` was last published about 1,375 days before the capture time, which **is** past the Stale_Publish_Threshold, but every recorded `minimist` advisory has a fixed version, so `vulnsNoFix` is 0 and the `dead` condition of Req 12.3 does not apply; `minimist` stays `at-risk` with a score of roughly 40.
 - `express` `4.17.1` and `axios` `0.21.0` likewise have advisories that all carry a fixed version and are neither deprecated nor archived, so they are `at-risk`.
 - `react` and `zod` record **no** advisories on their pinned resolved versions and are neither deprecated nor archived nor stale enough to reach a 30+ score, so they classify `healthy`.
-- The `dead` set reaches `dead` through Package_Deprecated (`request`, `node-uuid`, `querystring`, `tslint`, `node-sass` are deprecated on npm), an archived source repo, a score ≥ 70, or an unfixed advisory on a package stale ≥ 2 years (`left-pad`'s repo redirect `stevemao/left-pad` → `left-pad/left-pad` must resolve so its push date is read).
+- The `dead` set reaches `dead` through Package_Deprecated (`request`, `node-uuid`, `querystring`, `tslint`, `node-sass` are deprecated on npm), an archived source repo, a score ≥ 70, or an unfixed advisory on a package stale ≥ 2 years (`left-pad`'s repo redirect `stevemao/left-pad` → `left-pad/left-pad` must resolve so its push date is read). `ip` `2.0.1` is in the last group: its recorded advisory CVE-2024-29415 has no fixed version and its last publish is at least 730 days before the capture time (Req 12.3).
+- The Revived_Registry of the `resurrection` spec does not change these verdicts (`resurrection` Requirement 20, criterion 9). With both revivals applied, the Summary_Bar of the haunted example shows 15 total, 6 dead, 5 at-risk, 2 healthy, and 2 revived, because `ip` and `querystring` are counted as revived instead of dead.
 
 The verdict assertions in Req 18.11–18.13 are the requirement; no exact Dead_Score is required. The Fixture_Check (Req 18.14–18.16) guards the one recorded fact those verdicts most depend on.
 

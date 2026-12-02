@@ -2,6 +2,9 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import type { DeathCertificate, DependencyKind, VulnerabilityRecord } from "@/lib/types";
+import type { GraveState, RevivalEntry } from "@/lib/revived/types";
+import { ResurrectionBadge } from "./ResurrectionBadge";
+import { ResurrectionSection } from "./ResurrectionSection";
 import {
   SOURCE_LABEL,
   SOURCE_ORDER,
@@ -22,6 +25,10 @@ export type DeathCertificateDrawerProps = {
   scanTime: string;
   /** Called on Esc, the close button, or a backdrop click. The opener restores focus to the Grave here. */
   onClose: () => void;
+  /** Grave_State of the shown certificate. Omitted means the drawer renders as before. */
+  graveState?: GraveState;
+  /** The Revival_Entry matched to the certificate. Used only when `graveState` is `revived`. */
+  revival?: RevivalEntry | null;
 };
 
 const FOCUSABLE =
@@ -123,7 +130,10 @@ export function DeathCertificateDrawer({
   certificate,
   scanTime,
   onClose,
+  graveState,
+  revival,
 }: DeathCertificateDrawerProps) {
+  const isRevived = graveState === "revived";
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -209,6 +219,7 @@ export function DeathCertificateDrawer({
             <h2 id={titleId} className="break-words text-2xl font-bold">
               {certificate.name}
             </h2>
+            {isRevived && <ResurrectionBadge className="mt-2" />}
           </div>
           <button
             type="button"
@@ -321,6 +332,8 @@ export function DeathCertificateDrawer({
             </ul>
           )}
         </Section>
+
+        {isRevived && revival != null && <ResurrectionSection entry={revival} />}
       </div>
     </div>
   );

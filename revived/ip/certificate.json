@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "package": "ip",
+  "originalVersion": "2.0.1",
+  "revivedVersion": "1.0.0",
+  "properties": 21,
+  "totalInputs": 33500,
+  "passed": true,
+  "cvesFixed": [
+    {
+      "id": "CVE-2024-29415",
+      "summary": "ip@2.0.1 isPublic, isPrivate and isLoopback classify non-canonical spellings of loopback and private addresses (127.1, 012.1.2.3, 01200034567, 000:0:0000::01, ::fFFf:127.0.0.1) as public, which allows SSRF (GHSA-2p57-rm9w-gvfp)."
+    }
+  ],
+  "behaviorChanges": [
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPublic",
+      "exampleInputs": [
+        "127.1"
+      ],
+      "originalOutput": true,
+      "revivedOutput": false
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPrivate",
+      "exampleInputs": [
+        "127.1"
+      ],
+      "originalOutput": false,
+      "revivedOutput": true
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isLoopback",
+      "exampleInputs": [
+        "127.1"
+      ],
+      "originalOutput": false,
+      "revivedOutput": true
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPublic",
+      "exampleInputs": [
+        "0x7f.1"
+      ],
+      "originalOutput": false,
+      "revivedOutput": false
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPrivate",
+      "exampleInputs": [
+        "0x7f.1"
+      ],
+      "originalOutput": true,
+      "revivedOutput": true
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isLoopback",
+      "exampleInputs": [
+        "0x7f.1"
+      ],
+      "originalOutput": true,
+      "revivedOutput": true
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPublic",
+      "exampleInputs": [
+        "012.1.2.3"
+      ],
+      "originalOutput": true,
+      "revivedOutput": false
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPrivate",
+      "exampleInputs": [
+        "012.1.2.3"
+      ],
+      "originalOutput": false,
+      "revivedOutput": true
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isLoopback",
+      "exampleInputs": [
+        "012.1.2.3"
+      ],
+      "originalOutput": false,
+      "revivedOutput": false
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPublic",
+      "exampleInputs": [
+        "01200034567"
+      ],
+      "originalOutput": true,
+      "revivedOutput": false
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPrivate",
+      "exampleInputs": [
+        "01200034567"
+      ],
+      "originalOutput": false,
+      "revivedOutput": true
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isLoopback",
+      "exampleInputs": [
+        "01200034567"
+      ],
+      "originalOutput": false,
+      "revivedOutput": false
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPublic",
+      "exampleInputs": [
+        "000:0:0000::01"
+      ],
+      "originalOutput": true,
+      "revivedOutput": false
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPrivate",
+      "exampleInputs": [
+        "000:0:0000::01"
+      ],
+      "originalOutput": false,
+      "revivedOutput": true
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isLoopback",
+      "exampleInputs": [
+        "000:0:0000::01"
+      ],
+      "originalOutput": false,
+      "revivedOutput": true
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPublic",
+      "exampleInputs": [
+        "::fFFf:127.0.0.1"
+      ],
+      "originalOutput": true,
+      "revivedOutput": false
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isPrivate",
+      "exampleInputs": [
+        "::fFFf:127.0.0.1"
+      ],
+      "originalOutput": false,
+      "revivedOutput": true
+    },
+    {
+      "cve": "CVE-2024-29415",
+      "function": "isLoopback",
+      "exampleInputs": [
+        "::fFFf:127.0.0.1"
+      ],
+      "originalOutput": false,
+      "revivedOutput": true
+    }
+  ],
+  "testedAt": "2026-12-02T09:17:42.764Z",
+  "gitCommit": "39568e63ede8f84782862dd815d7e63f5e43a7ee",
+  "workingTreeClean": false,
+  "crew": [
+    {
+      "agent": "Archaeologist",
+      "firstEntryDate": "2026-12-02"
+    },
+    {
+      "agent": "Surgeon",
+      "firstEntryDate": "2026-12-02"
+    },
+    {
+      "agent": "Exorcist",
+      "firstEntryDate": "2026-12-02"
+    },
+    {
+      "agent": "Witness",
+      "firstEntryDate": "2026-12-02"
+    }
+  ],
+  "failureReasons": []
+}

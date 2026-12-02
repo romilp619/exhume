@@ -1,11 +1,20 @@
 import type { Ref } from "react";
 import type { DeathCertificate, SourceName, Verdict } from "@/lib/types";
+import type { GraveState } from "@/lib/revived/types";
 import { CrackedGrave } from "./CrackedGrave";
+import { ResurrectionBadge } from "./ResurrectionBadge";
+import { RevivedGrave } from "./RevivedGrave";
 import { Tombstone } from "./Tombstone";
 import { UndisturbedGround } from "./UndisturbedGround";
 
 export type GraveProps = {
   certificate: DeathCertificate;
+  /**
+   * Display state. `revived` renders the Revived_Grave and the Resurrection
+   * badge (Req 14.1, 15.1); every other state renders as before, with no badge
+   * (Req 15.2). When omitted it equals the certificate's verdict.
+   */
+  graveState?: GraveState;
   /** Called when the user activates the Grave (click, Enter, or Space). */
   onSelect: (certificate: DeathCertificate) => void;
   /** Ref to the underlying button so the Graveyard can restore focus on close. */
@@ -52,12 +61,33 @@ function Visual({ verdict }: { verdict: Verdict }) {
  * name plus the verdict; score and first reason are linked as the description.
  * All text is rendered through React escaping (Req 15.10).
  */
-export function Grave({ certificate, onSelect, buttonRef }: GraveProps) {
+export function Grave({ certificate, graveState, onSelect, buttonRef }: GraveProps) {
   const { name, verdict, deadScore, scoreReasons } = certificate;
   const label = VERDICT_LABEL[verdict];
   const firstReason = scoreReasons.length > 0 ? scoreReasons[0] : null;
   const incomplete = hasDataGap(certificate);
   const detailsId = `grave-details-${encodeURIComponent(name)}`;
+  const state: GraveState = graveState ?? verdict;
+
+  if (state === "revived") {
+    const badgeId = `grave-badge-${encodeURIComponent(name)}`;
+    return (
+      <button
+        type="button"
+        ref={buttonRef}
+        data-verdict={verdict}
+        data-grave-state="revived"
+        aria-label={`${name} Revived`}
+        aria-describedby={badgeId}
+        onClick={() => onSelect(certificate)}
+        className="flex w-full flex-col items-start gap-2 rounded-lg border border-teal-500 bg-teal-950/60 p-3 text-left text-teal-50 transition hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+      >
+        <span className="break-words font-mono text-sm font-semibold">{name}</span>
+        <RevivedGrave originalVerdictLabel={label} firstReason={firstReason} />
+        <ResurrectionBadge id={badgeId} />
+      </button>
+    );
+  }
 
   return (
     <button

@@ -10,7 +10,7 @@ The plan builds Graveyard Scan in TypeScript (Next.js App Router, `strict: true`
 4. The `Scan_Orchestrator` (`lib/scan.ts`) with the 10-second deadline and partial results.
 5. The `POST /api/scan` route handler (rate limit, validation, 404 disambiguation).
 6. The UI: scan form, graveyard, summary bar, notices, and the Death_Certificate drawer.
-7. The haunted example fixture, the Fixture_Transport, the haunted verdict test, and the separate Fixture_Check.
+7. The haunted example fixture (15 dependencies, with `ip` merged in through Merge_Mode), the Fixture_Transport, the haunted verdict test, and the separate Fixture_Check.
 
 Each step builds on the previous ones and ends wired into the app. Tests sit next to the code: `*.test.ts(x)` for example tests and `*.prop.test.ts` for property tests. Every property test runs at least 100 iterations and carries the tag comment `Feature: graveyard-scan, Property {n}: {property text}`. Run tests once with `npx vitest --run`.
 
@@ -518,6 +518,7 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - Record npm metadata, weekly downloads, OSV responses, and GitHub Repo_Lookups including the `stevemao/left-pad` → `left-pad/left-pad` redirect; pin the versions `react ^19.0.0` and `zod ^4.0.0` resolve to through the recorded metadata
     - Store no `Authorization` header or token value in the fixture
     - If the recording is not made on 1 Dec 2026, or the recorded data contradicts the facts in design.md, stop and ask the user before changing `captureTime` or the expected verdicts
+    - Amendment (`resurrection` Requirement 20): the `ip` `2.0.1` entries are added with the recorder's Merge_Mode (`ip` only, live requests for `ip` and its repository, existing `captureTime` and every existing entry unchanged), checked against the committed Pre_Merge_Baseline (`lib/__fixtures__/haunted-example/pre-merge-baseline.json`); the recorder's expected verdicts cover all 15 Dependencies with `ip` expected `dead`
     - _Requirements: 10.8, 18.6, 18.7_
 
   - [x] 22.3 Write unit tests in `lib/__fixtures__/haunted-example/transport.test.ts`
@@ -525,16 +526,17 @@ Each step builds on the previous ones and ends wired into the app. Tests sit nex
     - _Requirements: 18.8, 18.9_
 
   - [x] 22.4 Write a manifest content test in `lib/haunted-example.test.ts`
-    - Parsed manifest equals exactly the Req 18.3 and 18.4 entries
+    - Parsed manifest equals exactly the Req 18.3 and 18.4 entries (13 `dependencies` including `ip` `2.0.1`, 2 `devDependencies`, 15 Dependencies in total)
     - _Requirements: 18.3, 18.4_
 
   - [x] 22.5 Write the haunted verdict test in `lib/scan.haunted.test.ts`
     - Run `runScan` on the parsed haunted manifest with the Fixture_Transport client bundle (no token) and `scanTime` set to the fixture's `captureTime`
-    - Assert `dead` for `request`, `left-pad`, `node-uuid`, `querystring`, `har-validator`, `tslint`, `node-sass`; `at-risk` for `lodash`, `minimist`, `express`, `moment`, `axios`; `healthy` for `react`, `zod`
+    - Assert `dead` for `request`, `left-pad`, `node-uuid`, `querystring`, `ip`, `har-validator`, `tslint`, `node-sass`; `at-risk` for `lodash`, `minimist`, `express`, `moment`, `axios`; `healthy` for `react`, `zod`
     - _Requirements: 18.8, 18.10, 18.11, 18.12, 18.13_
 
   - [x] 22.6 Write the Fixture_Check in `lib/scan.haunted-fixture.test.ts`
     - Read the recorded OSV responses and npm metadata directly (not scan output); for `lodash`, `minimist`, `moment`, `express`, and `axios`, assert every advisory has a `fixed` event in the range containing the recorded Resolved_Version, failing with a message naming the package and advisory id
+    - Amendment (`resurrection` Requirement 20): also assert that the recorded OSV response for `ip` `2.0.1` has CVE-2024-29415 with no fixed version for the range containing `2.0.1`, and that the last publish of `ip` is at least the Stale_Publish_Threshold before `captureTime`; a separate Fixture_Merge_Check compares the fixture with the Pre_Merge_Baseline
     - _Requirements: 18.14, 18.15, 18.16_
 
 - [x] 23. Final checkpoint - Ensure all tests pass

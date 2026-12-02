@@ -8,10 +8,11 @@
   ],
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build-registry && next build",
     "start": "next start",
     "test": "vitest --run",
-    "certify": "tsx scripts/certify.ts"
+    "certify": "tsx scripts/certify.ts",
+    "build-registry": "tsx scripts/build-registry.ts"
   },
   "dependencies": {
     "next": "^16.4.6",

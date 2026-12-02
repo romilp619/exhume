@@ -9,12 +9,14 @@ import { parseManifest } from "@/lib/parsers/package-json";
 import { runScan } from "@/lib/scan";
 import type { ScanResult, SourceName, Verdict } from "@/lib/types";
 
-// Requirements 18.11, 18.12, 18.13
+// Requirements 18.11, 18.12, 18.13, 20.4, 20.5, 20.9, 20.10, 20.14
+// Verdicts only: this test never imports or reads the Revived_Registry.
 const EXPECTED_VERDICTS: Readonly<Record<string, Verdict>> = {
   request: "dead",
   "left-pad": "dead",
   "node-uuid": "dead",
   querystring: "dead",
+  ip: "dead",
   "har-validator": "dead",
   tslint: "dead",
   "node-sass": "dead",
@@ -76,9 +78,11 @@ describe("haunted example verdicts (Req 18.8, 18.10-18.13)", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("scans all 14 dependencies with nothing unscanned or rejected", () => {
+  it("scans all 15 dependencies with nothing unscanned or rejected", () => {
+    expect(Object.keys(EXPECTED_VERDICTS)).toHaveLength(15);
     expect(result.unscanned).toEqual([]);
     expect(result.rejected).toEqual([]);
+    expect(result.certificates).toHaveLength(15);
     expect(result.certificates.map((c) => c.name).sort()).toEqual(
       Object.keys(EXPECTED_VERDICTS).sort(),
     );

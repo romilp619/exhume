@@ -9,6 +9,7 @@ const EXPECTED_DEPENDENCIES: Readonly<Record<string, string>> = {
   "left-pad": "1.3.0",
   "node-uuid": "1.4.8",
   querystring: "0.2.1",
+  ip: "2.0.1",
   "har-validator": "5.1.5",
   lodash: "4.17.15",
   minimist: "1.2.0",
@@ -69,7 +70,7 @@ describe("haunted example manifest content (Req 18.3, 18.4)", () => {
     expect(dev).toStrictEqual(EXPECTED_DEV_DEPENDENCIES);
   });
 
-  it("yields 14 dependencies, each declared under exactly one kind", () => {
+  it("yields 15 dependencies, each declared under exactly one kind", () => {
     const result = parseManifest(manifestText);
     expect(result.ok).toBe(true);
     if (!result.ok) return;

@@ -1,13 +1,17 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { GraveState, RevivalEntry } from "@/lib/revived/types";
 import type { DeathCertificate } from "@/lib/types";
 import { DeathCertificateDrawer } from "./DeathCertificateDrawer";
+import { RESURRECTION_BADGE_TEXT } from "./ResurrectionBadge";
 
 // Vitest globals are off, so Testing Library cannot register its own cleanup.
 afterEach(() => {
   cleanup();
   document.body.style.overflow = "";
+  Reflect.deleteProperty(navigator, "clipboard");
 });
 
 const SCAN_TIME = "2026-11-30T12:00:00.000Z";
@@ -524,5 +528,365 @@ describe("DeathCertificateDrawer escaping of external text", () => {
     });
     const href = screen.getByRole("link", { name: "javascript:alert(1)" }).getAttribute("href");
     expect(href?.startsWith("https://osv.dev/vulnerability/")).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Resurrection (Req 15.4, 16.1, 16.9, 16.10, 16.11)
+// ---------------------------------------------------------------------------
+
+function makeRevival(overrides: Partial<RevivalEntry> = {}): RevivalEntry {
+  return {
+    package: "left-pad",
+    originalVersion: "1.3.0",
+    revivedVersion: "1.3.1",
+    publishedName: "@exhume/left-pad",
+    properties: 4,
+    totalInputs: 4000,
+    cvesFixed: [{ id: "CVE-2099-0001", summary: "Revival CVE summary" }],
+    behaviorChanges: [],
+    crew: [
+      { agent: "Archaeologist", firstEntryDate: "2026-01-02" },
+      { agent: "Surgeon", firstEntryDate: "2026-01-03" },
+      { agent: "Exorcist", firstEntryDate: "2026-01-04" },
+      { agent: "Witness", firstEntryDate: "2026-01-05" },
+    ],
+    testedAt: "2026-01-06T10:00:00.000Z",
+    gitCommit: "0123456789abcdef0123456789abcdef01234567",
+    ...overrides,
+  };
+}
+
+function renderRevivedDrawer(
+  options: { revival?: RevivalEntry | null; onClose?: () => void } = {},
+) {
+  const onClose = options.onClose ?? vi.fn();
+  const result = render(
+    <DeathCertificateDrawer
+      certificate={makeCertificate()}
+      scanTime={SCAN_TIME}
+      onClose={onClose}
+      graveState="revived"
+      revival={"revival" in options ? options.revival : makeRevival()}
+    />,
+  );
+  return { ...result, onClose };
+}
+
+/** HTML with generated ids removed, so two renders of the same drawer compare equal. */
+function stableHtml(container: HTMLElement): string {
+  return container.innerHTML.replace(/\s(id|aria-labelledby)="[^"]*"/g, "");
+}
+
+function expectNoResurrection() {
+  expect(screen.queryByText(RESURRECTION_BADGE_TEXT)).not.toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Resurrection" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Copy snippet" })).not.toBeInTheDocument();
+  expect(screen.queryByText("Revived by:")).not.toBeInTheDocument();
+}
+
+describe("DeathCertificateDrawer without a revived grave state", () => {
+  it("shows no badge and no Resurrection section when the new props are omitted", () => {
+    renderDrawer();
+    expectNoResurrection();
+  });
+
+  it.each<GraveState>(["dead", "at-risk", "healthy"])(
+    "shows no badge and no Resurrection section for %s even when a Revival_Entry is passed",
+    (graveState) => {
+      render(
+        <DeathCertificateDrawer
+          certificate={makeCertificate()}
+          scanTime={SCAN_TIME}
+          onClose={vi.fn()}
+          graveState={graveState}
+          revival={makeRevival()}
+        />,
+      );
+      expectNoResurrection();
+    },
+  );
+
+  it.each<GraveState>(["dead", "at-risk", "healthy"])(
+    "renders the same markup as when the props are omitted for %s",
+    (graveState) => {
+      const certificate = makeCertificate();
+      const omitted = render(
+        <DeathCertificateDrawer certificate={certificate} scanTime={SCAN_TIME} onClose={vi.fn()} />,
+      );
+      const before = stableHtml(omitted.container);
+      omitted.unmount();
+
+      const withProps = render(
+        <DeathCertificateDrawer
+          certificate={certificate}
+          scanTime={SCAN_TIME}
+          onClose={vi.fn()}
+          graveState={graveState}
+          revival={makeRevival()}
+        />,
+      );
+      expect(stableHtml(withProps.container)).toBe(before);
+    },
+  );
+
+  it("keeps the existing sections when no Resurrection section is shown", () => {
+    renderDrawer();
+    for (const title of [
+      "Why this score",
+      "Vulnerabilities (2)",
+      "Not checked",
+      "Data sources",
+    ]) {
+      expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
+    }
+  });
+});
+
+describe("DeathCertificateDrawer with a revived grave state", () => {
+  it("shows the Resurrection_Badge in the heading area, after the package name", () => {
+    renderRevivedDrawer();
+    const badge = screen.getByText(RESURRECTION_BADGE_TEXT);
+    expect(RESURRECTION_BADGE_TEXT).toBe("Resurrection available");
+    const header = screen.getByRole("heading", { level: 2, name: "left-pad" }).closest("header");
+    expect(header).not.toBeNull();
+    expect(header).toContainElement(badge);
+    expect(screen.getAllByText(RESURRECTION_BADGE_TEXT)).toHaveLength(1);
+  });
+
+  it("keeps the dialog name as the package name only", () => {
+    renderRevivedDrawer();
+    expect(screen.getByRole("dialog", { name: "left-pad" })).toBeInTheDocument();
+  });
+
+  it("shows the Resurrection section with the Revival_Entry values", () => {
+    renderRevivedDrawer();
+    const resurrection = screen.getByRole("region", { name: "Resurrection" });
+    const inside = within(resurrection);
+    expect(inside.getByText("Original version").nextElementSibling).toHaveTextContent(/^1\.3\.0$/);
+    expect(inside.getByText("Revived version").nextElementSibling).toHaveTextContent(/^1\.3\.1$/);
+    expect(inside.getByText("Published name").nextElementSibling).toHaveTextContent(
+      /^@exhume\/left-pad$/,
+    );
+    expect(inside.getByText("Inputs tested").nextElementSibling).toHaveTextContent(/^4,000$/);
+    expect(inside.getByText("Revival CVE summary")).toBeInTheDocument();
+    expect(inside.getByText("Revived by:").parentElement).toHaveTextContent(
+      "Revived by: Archaeologist (2026-01-02), Surgeon (2026-01-03), Exorcist (2026-01-04), Witness (2026-01-05)",
+    );
+    expect(inside.getByText("revived/left-pad/RESURRECTION.md")).toBeInTheDocument();
+    expect(inside.getByRole("button", { name: "Copy snippet" })).toBeInTheDocument();
+  });
+
+  it("renders the section after the existing sections and leaves them unchanged", () => {
+    const { container } = renderRevivedDrawer();
+    expect(screen.getByRole("heading", { name: "Why this score" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Vulnerabilities (2)" })).toBeInTheDocument();
+    expect(rowValue("Resolved version")).toHaveTextContent("1.3.0");
+    expect(rowValue("Weekly downloads")).toHaveTextContent("1,234,567");
+
+    const sections = Array.from(container.querySelectorAll("section"));
+    expect(sections.length).toBeGreaterThan(1);
+    expect(sections[sections.length - 1]).toBe(screen.getByRole("region", { name: "Resurrection" }));
+  });
+
+  it("shows the badge but no section when revived without a Revival_Entry", () => {
+    renderRevivedDrawer({ revival: null });
+    expect(screen.getByText(RESURRECTION_BADGE_TEXT)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Resurrection" })).not.toBeInTheDocument();
+  });
+
+  it("shows the badge but no section when revived and revival is omitted", () => {
+    render(
+      <DeathCertificateDrawer
+        certificate={makeCertificate()}
+        scanTime={SCAN_TIME}
+        onClose={vi.fn()}
+        graveState="revived"
+      />,
+    );
+    expect(screen.getByText(RESURRECTION_BADGE_TEXT)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Resurrection" })).not.toBeInTheDocument();
+  });
+
+  it("renders Revival_Entry values containing markup as text", () => {
+    renderRevivedDrawer({
+      revival: makeRevival({
+        cvesFixed: [{ id: "CVE-2099-0002", summary: XSS }],
+        behaviorChanges: [
+          {
+            cve: "CVE-2099-0002",
+            function: "<script>alert(1)</script>",
+            exampleInputs: [XSS],
+            originalOutput: XSS,
+            revivedOutput: "<b>x</b>",
+          },
+        ],
+        gitCommit: XSS,
+      }),
+    });
+    expect(document.body.querySelector("img, script, b")).toBeNull();
+    const resurrection = within(screen.getByRole("region", { name: "Resurrection" }));
+    expect(resurrection.getByText(XSS, { selector: "p" })).toBeInTheDocument();
+    expect(resurrection.getByText("Git commit").nextElementSibling).toHaveTextContent(XSS);
+  });
+});
+
+describe("DeathCertificateDrawer focus with the Resurrection section", () => {
+  it("moves focus into the dialog on open", () => {
+    renderRevivedDrawer();
+    expect(screen.getByRole("dialog")).toHaveFocus();
+  });
+
+  it("tabs through the heading, vulnerability, CVE, and copy controls, then wraps to Close", async () => {
+    const user = userEvent.setup();
+    renderRevivedDrawer();
+    const dialog = screen.getByRole("dialog");
+    const order = [
+      screen.getByRole("button", { name: "Close" }),
+      screen.getByRole("link", { name: "GHSA-aaaa-bbbb-cccc" }),
+      screen.getByRole("link", { name: "GHSA-dddd-eeee-ffff" }),
+      screen.getByRole("link", { name: "CVE-2099-0001" }),
+      screen.getByRole("button", { name: "Copy snippet" }),
+    ];
+
+    for (const control of order) {
+      await user.tab();
+      expect(control).toHaveFocus();
+    }
+    await user.tab();
+    expect(order[0]).toHaveFocus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
+  it("wraps Shift+Tab from Close to the Copy snippet button in the section", async () => {
+    const user = userEvent.setup();
+    renderRevivedDrawer();
+    const close = screen.getByRole("button", { name: "Close" });
+    const copy = screen.getByRole("button", { name: "Copy snippet" });
+
+    await user.tab({ shift: true });
+    expect(copy).toHaveFocus();
+
+    close.focus();
+    await user.tab({ shift: true });
+    expect(copy).toHaveFocus();
+  });
+
+  it("pulls focus back inside when something outside the dialog gets focus", () => {
+    render(
+      <div>
+        <button type="button">Outside</button>
+        <DeathCertificateDrawer
+          certificate={makeCertificate()}
+          scanTime={SCAN_TIME}
+          onClose={vi.fn()}
+          graveState="revived"
+          revival={makeRevival()}
+        />
+      </div>,
+    );
+    const dialog = screen.getByRole("dialog");
+    screen.getByRole("button", { name: "Outside" }).focus();
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(screen.getByRole("button", { name: "Close" })).toHaveFocus();
+  });
+
+  it("closes on Escape while focus is on the Copy snippet button", async () => {
+    const user = userEvent.setup();
+    const { onClose } = renderRevivedDrawer();
+    screen.getByRole("button", { name: "Copy snippet" }).focus();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps focus on the Copy snippet button after a copy and still closes on Escape", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    const { onClose } = renderRevivedDrawer();
+    const copy = screen.getByRole("button", { name: "Copy snippet" });
+
+    copy.focus();
+    fireEvent.click(copy);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Copied"));
+    expect(copy).toHaveFocus();
+    expect(document.body.style.overflow).toBe("hidden");
+
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the copy failure message inside the dialog without moving focus", async () => {
+    renderRevivedDrawer();
+    const copy = screen.getByRole("button", { name: "Copy snippet" });
+    copy.focus();
+    fireEvent.click(copy);
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Copy failed, select the snippet and copy it manually",
+      ),
+    );
+    expect(copy).toHaveFocus();
+    expect(screen.getByRole("dialog")).toContainElement(screen.getByRole("status"));
+  });
+
+  it("closes on a backdrop press but not on a press inside the Resurrection section", () => {
+    const { onClose } = renderRevivedDrawer();
+    fireEvent.mouseDown(screen.getByRole("region", { name: "Resurrection" }));
+    expect(onClose).not.toHaveBeenCalled();
+    const backdrop = screen.getByRole("dialog").parentElement;
+    if (backdrop === null) throw new Error("No backdrop");
+    fireEvent.mouseDown(backdrop);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("locks body scroll while open and restores it on unmount", () => {
+    document.body.style.overflow = "auto";
+    const { unmount } = renderRevivedDrawer();
+    expect(document.body.style.overflow).toBe("hidden");
+    unmount();
+    expect(document.body.style.overflow).toBe("auto");
+  });
+
+  it("lets the opener restore focus to the Grave after closing from the section", async () => {
+    const user = userEvent.setup();
+    function Opener() {
+      const [open, setOpen] = useState(false);
+      const [restore, setRestore] = useState(false);
+      const graveRef = useRef<HTMLButtonElement>(null);
+      // Mirrors Graveyard: after the drawer unmounts, the opener restores focus to the Grave.
+      useEffect(() => {
+        if (restore && !open) graveRef.current?.focus();
+      }, [restore, open]);
+      return (
+        <div>
+          <button type="button" ref={graveRef} onClick={() => setOpen(true)}>
+            Grave
+          </button>
+          {open && (
+            <DeathCertificateDrawer
+              certificate={makeCertificate()}
+              scanTime={SCAN_TIME}
+              onClose={() => {
+                setOpen(false);
+                setRestore(true);
+              }}
+              graveState="revived"
+              revival={makeRevival()}
+            />
+          )}
+        </div>
+      );
+    }
+    render(<Opener />);
+    const grave = screen.getByRole("button", { name: "Grave" });
+    await user.click(grave);
+    expect(screen.getByRole("dialog")).toHaveFocus();
+
+    screen.getByRole("button", { name: "Copy snippet" }).focus();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe("");
+    expect(screen.getByRole("button", { name: "Grave" })).toHaveFocus();
   });
 });

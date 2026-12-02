@@ -4,7 +4,17 @@ import { useState } from "react";
 
 import { Graveyard } from "@/components/graveyard/Graveyard";
 import { ScanForm } from "@/components/scan/ScanForm";
+import registryData from "@/lib/revived/registry.generated.json";
+import { parseRegistry } from "@/lib/revived/registry";
 import type { ScanResult } from "@/lib/types";
+
+/**
+ * The bundled Revived_Registry, parsed and validated once when the module
+ * loads. It is static data: no fetch and no server storage (Req 12.13, 19.1,
+ * 19.2). `parseRegistry` never throws and returns an empty registry when the
+ * data is invalid, so every grave then shows its verdict (Req 13.11).
+ */
+const REGISTRY = parseRegistry(JSON.stringify(registryData));
 
 /**
  * Landing page. The Scan_Result lives only in this component's state: nothing
@@ -31,7 +41,7 @@ export default function Page() {
           <h2 id="graveyard-heading" className="text-2xl font-bold text-orange-300">
             Your graveyard
           </h2>
-          <Graveyard result={scanResult} />
+          <Graveyard result={scanResult} registry={REGISTRY} />
         </section>
       ) : null}
     </main>

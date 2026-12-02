@@ -1,7 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DeathCertificate, ScanResult } from "@/lib/types";
+import { matchRevival, resolveGraveState } from "@/lib/revived/registry";
+import { buildGraveSummary } from "@/lib/revived/summary";
+import type { GraveState, RevivalEntry, RevivedRegistry } from "@/lib/revived/types";
 import { DeathCertificateDrawer } from "./DeathCertificateDrawer";
 import { Grave } from "./Grave";
 import { PartialDataNotices } from "./PartialDataNotices";
@@ -10,7 +13,13 @@ import { UnscannedList } from "./UnscannedList";
 
 export type GraveyardProps = {
   result: ScanResult;
+  /** Bundled Revived_Registry. Omitted means empty: every grave shows its verdict (Req 13.11). */
+  registry?: RevivedRegistry;
 };
+
+const EMPTY_REGISTRY: RevivedRegistry = { entries: [] };
+
+type GraveDisplay = { graveState: GraveState; revival: RevivalEntry | null };
 
 /**
  * Renders a ScanResult: summary, partial-data notices, one Grave per
@@ -19,10 +28,29 @@ export type GraveyardProps = {
  * local state; there is no navigation (Req 17.1). Closing the drawer returns
  * focus to the Grave that opened it (Req 17.5).
  */
-export function Graveyard({ result }: GraveyardProps) {
+export function Graveyard({ result, registry = EMPTY_REGISTRY }: GraveyardProps) {
   const [selected, setSelected] = useState<DeathCertificate | null>(null);
   const buttonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const returnFocusTo = useRef<string | null>(null);
+
+  const displays = useMemo(() => {
+    const map = new Map<string, GraveDisplay>();
+    for (const certificate of result.certificates) {
+      const revival = matchRevival(registry, certificate.name, certificate.resolvedVersion);
+      map.set(certificate.name, {
+        graveState: resolveGraveState(certificate.verdict, revival),
+        revival,
+      });
+    }
+    return map;
+  }, [result.certificates, registry]);
+
+  const summary = useMemo(
+    () => buildGraveSummary(result.certificates, result.unscanned, registry),
+    [result.certificates, result.unscanned, registry],
+  );
+
+  const selectedDisplay = selected !== null ? displays.get(selected.name) : undefined;
 
   const setButtonRef = useCallback(
     (name: string) => (element: HTMLButtonElement | null) => {
@@ -60,7 +88,7 @@ export function Graveyard({ result }: GraveyardProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <SummaryBar summary={result.summary} />
+      <SummaryBar summary={summary} />
       <PartialDataNotices dataGaps={result.dataGaps} />
 
       {result.certificates.length > 0 ? (
@@ -70,6 +98,7 @@ export function Graveyard({ result }: GraveyardProps) {
               <li key={certificate.name} className="min-w-0">
                 <Grave
                   certificate={certificate}
+                  graveState={displays.get(certificate.name)?.graveState}
                   onSelect={handleSelect}
                   buttonRef={setButtonRef(certificate.name)}
                 />
@@ -89,6 +118,8 @@ export function Graveyard({ result }: GraveyardProps) {
         <DeathCertificateDrawer
           certificate={selected}
           scanTime={result.scanTime}
+          graveState={selectedDisplay?.graveState}
+          revival={selectedDisplay?.revival ?? null}
           onClose={handleClose}
         />
       ) : null}

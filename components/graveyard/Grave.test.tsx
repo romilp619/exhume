@@ -216,6 +216,47 @@ describe("Grave", () => {
     );
   });
 
+  describe("graveState", () => {
+    it("renders the Revived_Grave and badge for revived (Req 14.1, 14.4, 15.1)", () => {
+      render(
+        <Grave
+          certificate={makeCertificate({ name: "@scope/pkg", verdict: "dead" })}
+          graveState="revived"
+          onSelect={() => {}}
+        />,
+      );
+      const button = screen.getByRole("button", { name: "@scope/pkg Revived" });
+      expect(button.querySelector("[data-revived-visual]")).not.toBeNull();
+      expect(button).toHaveTextContent("Original verdict: Dead");
+      expect(button).toHaveTextContent("No release for 1500 days");
+      expect(button).toHaveAccessibleDescription("Resurrection available");
+    });
+
+    it("calls onSelect when a revived grave is activated", async () => {
+      const user = userEvent.setup();
+      const onSelect = vi.fn();
+      const certificate = makeCertificate();
+      render(<Grave certificate={certificate} graveState="revived" onSelect={onSelect} />);
+      await user.click(screen.getByRole("button"));
+      expect(onSelect).toHaveBeenCalledWith(certificate);
+    });
+
+    it.each(["dead", "at-risk", "healthy"] as const)(
+      "shows no badge for %s (Req 15.2)",
+      (state) => {
+        render(
+          <Grave
+            certificate={makeCertificate({ verdict: state })}
+            graveState={state}
+            onSelect={() => {}}
+          />,
+        );
+        expect(screen.queryByText("Resurrection available")).not.toBeInTheDocument();
+        expect(screen.getByRole("button")).toHaveAccessibleName(`left-pad, ${VERDICT_LABEL[state]}`);
+      },
+    );
+  });
+
   describe("escaping of untrusted text", () => {
     const payload = "<img src=x onerror=alert(1)> & <script>alert(2)</script>";
 

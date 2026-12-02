@@ -865,7 +865,7 @@ describe("haunted example", () => {
 
   it("scans the bundled lib/haunted-example.json through the upload pipeline by default", async () => {
     const names = [
-      "request", "left-pad", "node-uuid", "querystring", "har-validator", "lodash", "minimist",
+      "request", "left-pad", "node-uuid", "querystring", "ip", "har-validator", "lodash", "minimist",
       "express", "moment", "axios", "react", "zod", "tslint", "node-sass",
     ];
     const h = setup(npmNotFoundScript(names));

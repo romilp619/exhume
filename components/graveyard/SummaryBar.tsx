@@ -1,7 +1,7 @@
-import type { SummaryTotals } from "@/lib/types";
+import type { GraveSummaryTotals } from "@/lib/revived/summary";
 
 export type SummaryBarProps = {
-  summary: SummaryTotals;
+  summary: GraveSummaryTotals;
 };
 
 function plural(count: number, singular: string, pluralForm: string): string {
@@ -31,6 +31,7 @@ export function SummaryBar({ summary }: SummaryBarProps) {
         <Stat label="Dependencies" value={String(summary.totalDependencies)} />
         <Stat label="Dead" value={String(summary.dead)} />
         <Stat label="At risk" value={String(summary.atRisk)} />
+        <Stat label="Revived" value={String(summary.revived)} />
         <Stat
           label="Vulnerabilities"
           value={formatVulnerabilityTotal(

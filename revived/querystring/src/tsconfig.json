@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": ".",
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "declarationDir": "../dist",
+    "isolatedModules": true,
+    "skipLibCheck": false,
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts"],
+  "exclude": ["./build/**"]
+}

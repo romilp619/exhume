@@ -36,6 +36,29 @@
  *                            is reduced to the fields the Npm_Client reads
  *                            (`dist-tags`, `time`, `maintainers`, `repository`, and
  *                            per version only `version` and `deprecated`).
+ *   --write-baseline         Offline. Reads the committed `responses.json` and writes
+ *                            `pre-merge-baseline.json` (the Pre_Merge_Baseline, Req 20.19)
+ *                            with `buildPreMergeBaseline`. No network, no other file is
+ *                            touched. Run it once, before the Merge_Mode run for `ip`.
+ *                            It refuses to overwrite an existing baseline: the baseline
+ *                            must never be regenerated after the merge. Cannot be
+ *                            combined with other options.
+ *   --merge <name...>        Merge_Mode (resurrection Req 20.3, 20.15 to 20.18). Sends live
+ *                            requests only for the named packages (which must be
+ *                            Dependencies of the Haunted_Example_Manifest) and for the GitHub
+ *                            repository named in their npm metadata, redirects included.
+ *                            Adds the recorded entries to the committed `responses.json`
+ *                            under its existing capture time. Every existing entry and the
+ *                            capture time stay byte-for-byte unchanged: the script refuses
+ *                            to merge into a file that `JSON.stringify(fixture, null, 2)`
+ *                            would not reproduce exactly. The capture-date rule does not
+ *                            apply. Every other write check does: every request succeeded,
+ *                            no token value and no `authorization` header is serialized,
+ *                            the merged fixture is served completely (no unrecorded
+ *                            request), and a scan of all 15 Dependencies against it yields
+ *                            the expected verdicts. A request key that already exists, or
+ *                            any failed check, writes no file, prints the key or check, and
+ *                            exits with code 1. Cannot be combined with other options.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -44,12 +67,18 @@ import { fileURLToPath } from "node:url";
 
 import {
   HAUNTED_FIXTURE_PATH,
+  createFixtureTransport,
   parseHauntedFixture,
   requestKey,
   type FixtureResponse,
   type HauntedFixture,
 } from "@/lib/__fixtures__/haunted-example/transport";
+import {
+  buildPreMergeBaseline,
+  checkFixtureMerge,
+} from "@/lib/__fixtures__/haunted-example/merge-baseline";
 import { createClientBundle } from "@/lib/clients/bundle";
+import { clearCache } from "@/lib/clients/cache";
 import type { Transport } from "@/lib/clients/http";
 import { getGithubToken } from "@/lib/env";
 import { parseManifest } from "@/lib/parsers/package-json";
@@ -64,6 +93,11 @@ const DEADLINE_MS = 120_000;
 const MANIFEST_PATH = fileURLToPath(new URL("../lib/haunted-example.json", import.meta.url));
 const ENV_PATH = fileURLToPath(new URL("../.env", import.meta.url));
 
+/** Where the Pre_Merge_Baseline is committed (Req 20.19). */
+export const BASELINE_PATH = fileURLToPath(
+  new URL("../lib/__fixtures__/haunted-example/pre-merge-baseline.json", import.meta.url),
+);
+
 /** Response headers worth keeping. Everything else (cookies, ids, ...) is dropped. */
 const KEPT_RESPONSE_HEADERS: readonly string[] = [
   "content-type",
@@ -76,6 +110,7 @@ const EXPECTED_VERDICTS: Readonly<Record<string, Verdict>> = {
   "left-pad": "dead",
   "node-uuid": "dead",
   querystring: "dead",
+  ip: "dead",
   "har-validator": "dead",
   tslint: "dead",
   "node-sass": "dead",
@@ -358,15 +393,276 @@ export function findSecretLeaks(serialized: string, token: string | undefined): 
 }
 
 // ---------------------------------------------------------------------------
+// Baseline mode (offline)
+
+/** The file operations `writeBaseline` needs, injectable for tests. */
+export type BaselineFs = {
+  exists: (path: string) => boolean;
+  readText: (path: string) => string;
+  writeText: (path: string, text: string) => void;
+};
+
+const nodeBaselineFs: BaselineFs = {
+  exists: (path) => existsSync(path),
+  readText: (path) => readFileSync(path, "utf8"),
+  writeText: (path, text) => writeFileSync(path, text, "utf8"),
+};
+
+/**
+ * Builds the Pre_Merge_Baseline from the fixture at `fixturePath` and writes it
+ * to `baselinePath` as JSON with a trailing newline. Reads and writes only
+ * through `fs`; it never touches the network and never writes the fixture.
+ * Throws, and writes nothing, if the baseline already exists or the fixture is
+ * invalid. Returns the number of hashed request keys.
+ */
+export function writeBaseline(
+  fs: BaselineFs,
+  fixturePath: string = HAUNTED_FIXTURE_PATH,
+  baselinePath: string = BASELINE_PATH,
+): number {
+  if (fs.exists(baselinePath)) {
+    throw new Error(
+      `${baselinePath} already exists. The Pre_Merge_Baseline is generated once, before the merge, and is never regenerated (Req 20.19).`,
+    );
+  }
+  const fixture = parseHauntedFixture(JSON.parse(fs.readText(fixturePath)) as unknown);
+  const baseline = buildPreMergeBaseline(fixture);
+  fs.writeText(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);
+  return Object.keys(baseline.hashes).length;
+}
+
+// ---------------------------------------------------------------------------
+// Merge_Mode
+
+/** The file operations `runMerge` needs, injectable for tests. */
+export type MergeFs = BaselineFs;
+
+/** Everything `runMerge` touches outside itself. Nothing here is read from the environment. */
+export type MergeDeps = {
+  fs: MergeFs;
+  /** The network. Every live request of the merge goes through it. */
+  transport: Transport;
+  /** `GITHUB_TOKEN`, used only to check that it is not serialized. */
+  token: string | undefined;
+  /** The clock. Used only as the Scan_Time of the live scan of the named packages. */
+  now: () => Date;
+  /** Text of `lib/haunted-example.json`. */
+  manifestText: string;
+  /** Defaults to `HAUNTED_FIXTURE_PATH`. */
+  fixturePath?: string;
+  /** Defaults to `DEADLINE_MS`. */
+  deadlineMs?: number;
+  /** Reduce packuments as the default recording does. Defaults to true. */
+  slim?: boolean;
+};
+
+export type MergeOutcome = {
+  /** True only when `responses.json` was written. */
+  written: boolean;
+  /** Request keys added to the fixture, in written order. Empty when nothing was written. */
+  added: string[];
+  /** Request keys or failed checks. Non-empty means nothing was written. */
+  problems: string[];
+  /** Informational lines about what was recorded. */
+  info: string[];
+};
+
+/**
+ * Pure: adds `added` to `existing`. When `existing` is in sorted key order, as
+ * the default recording writes it, the result is sorted too; otherwise the new
+ * entries are appended after the existing ones. Existing entries keep their
+ * relative order and their values (the same objects).
+ */
+export function mergeResponses(
+  existing: Readonly<Record<string, FixtureResponse>>,
+  added: Readonly<Record<string, FixtureResponse>>,
+): Record<string, FixtureResponse> {
+  const keys = Object.keys(existing);
+  const isSorted = keys.every((key, i) => i === 0 || (keys[i - 1] as string) <= key);
+  if (isSorted) return sortedResponses({ ...existing, ...added });
+  return { ...existing, ...sortedResponses(added) };
+}
+
+function failedMerge(problems: string[], info: string[] = []): MergeOutcome {
+  return { written: false, added: [], problems, info };
+}
+
+/**
+ * Merge_Mode (Req 20.3, 20.15 to 20.18). Scans only the named packages against
+ * the live network, adds the recorded responses to the fixture at
+ * `deps.fixturePath` under its existing capture time, and writes the file only
+ * if every check passes. It returns the problems instead of throwing, and
+ * writes nothing when there is one.
+ *
+ * Live requests: the scan runs over the Haunted_Example_Manifest reduced to
+ * the named packages, so the clients request npm metadata, weekly downloads,
+ * OSV.dev, and the GitHub repository named in the npm metadata (redirects
+ * followed) for those packages and for nothing else.
+ *
+ * Write checks: no recorded key exists in the fixture, every request got a
+ * response, the existing entries and the capture time are unchanged (compared
+ * with `checkFixtureMerge` against a baseline built from the existing
+ * fixture), the serialized fixture holds no token and no `authorization`
+ * header, and a scan of all Dependencies against the merged fixture, at the
+ * existing capture time, makes no unrecorded request and yields
+ * `EXPECTED_VERDICTS` (through `checkFacts`).
+ */
+export async function runMerge(names: readonly string[], deps: MergeDeps): Promise<MergeOutcome> {
+  const fixturePath = deps.fixturePath ?? HAUNTED_FIXTURE_PATH;
+  const info: string[] = [];
+  const problems: string[] = [];
+  const named = [...new Set(names)];
+
+  if (named.length === 0) return failedMerge(["--merge needs at least one package name"]);
+
+  const parsed = parseManifest(deps.manifestText);
+  if (!parsed.ok) {
+    return failedMerge([`lib/haunted-example.json is not a valid manifest: ${parsed.reason}`]);
+  }
+  const manifest = parsed.manifest;
+  const known = new Set(manifest.dependencies.map((dependency) => dependency.name));
+  const unknown = named.filter((name) => !known.has(name));
+  if (unknown.length > 0) {
+    return failedMerge(
+      unknown.map((name) => `${name} is not a Dependency of the Haunted_Example_Manifest`),
+    );
+  }
+
+  // Read the existing fixture. It must be reproduced byte for byte by the
+  // serializer, or re-serializing the merge would change existing entries.
+  if (!deps.fs.exists(fixturePath)) return failedMerge([`${fixturePath} does not exist`]);
+  const originalText = deps.fs.readText(fixturePath);
+  let existing: HauntedFixture;
+  try {
+    existing = parseHauntedFixture(JSON.parse(originalText) as unknown);
+  } catch (err) {
+    return failedMerge([
+      `${fixturePath} is not a valid fixture: ${err instanceof Error ? err.message : "parse error"}`,
+    ]);
+  }
+  const canonical = `${JSON.stringify(
+    { captureTime: existing.captureTime, responses: existing.responses },
+    null,
+    2,
+  )}\n`;
+  if (canonical !== originalText) {
+    return failedMerge([
+      `${fixturePath} is not in the serialization the recorder writes (JSON.stringify with 2 spaces and a trailing newline); merging would change existing bytes`,
+    ]);
+  }
+
+  // Live scan of the named packages only.
+  const startedAt = deps.now();
+  info.push(
+    `Merging ${named.join(", ")} at ${startedAt.toISOString()}; capture time stays ${existing.captureTime}.`,
+  );
+  const recording = createRecordingTransport(deps.transport, deps.slim ?? true);
+  const deadlineMs = deps.deadlineMs ?? DEADLINE_MS;
+  clearCache();
+  const liveClients = createClientBundle({
+    transport: recording.transport,
+    token: deps.token,
+    signal: AbortSignal.timeout(deadlineMs),
+  });
+  const wanted = new Set(named);
+  await runScan(
+    { ...manifest, dependencies: manifest.dependencies.filter((d) => wanted.has(d.name)) },
+    { deadlineMs, scanTime: startedAt, clients: liveClients },
+  );
+
+  const recordedKeys = Object.keys(recording.responses);
+  for (const key of recordedKeys) {
+    if (Object.prototype.hasOwnProperty.call(existing.responses, key)) {
+      problems.push(`request key already exists in the fixture: ${key}`);
+    }
+  }
+  if (problems.length > 0) return failedMerge(problems, info);
+
+  if (recordedKeys.length === 0) problems.push("no response was recorded");
+  for (const failure of recording.failures) problems.push(`request failed: ${failure}`);
+  for (const anomaly of recording.anomalies) info.push(`note: ${anomaly}`);
+
+  const merged: HauntedFixture = {
+    captureTime: existing.captureTime,
+    responses: mergeResponses(existing.responses, recording.responses),
+  };
+  const serialized = `${JSON.stringify(merged, null, 2)}\n`;
+  try {
+    parseHauntedFixture(JSON.parse(serialized) as unknown);
+  } catch (err) {
+    problems.push(`merged fixture is invalid: ${err instanceof Error ? err.message : "parse error"}`);
+  }
+
+  // Existing entries and the capture time are unchanged; only recorded keys were added.
+  const recorded = new Set(recordedKeys);
+  for (const finding of checkFixtureMerge(
+    merged,
+    buildPreMergeBaseline(existing),
+    (key) => recorded.has(key),
+  )) {
+    problems.push(finding.message);
+  }
+
+  problems.push(...findSecretLeaks(serialized, deps.token));
+
+  // Scan every Dependency against the merged fixture at the existing capture time.
+  const servedFixture = createFixtureTransport(merged);
+  clearCache();
+  const captureTime = new Date(existing.captureTime);
+  const result = await runScan(manifest, {
+    deadlineMs,
+    scanTime: captureTime,
+    clients: createClientBundle({ transport: servedFixture.transport }),
+  });
+  clearCache();
+  for (const missing of servedFixture.missing) {
+    problems.push(`the merged fixture has no response for ${missing}`);
+  }
+  const facts = checkFacts(result, merged.responses, captureTime);
+  info.push(...facts.info);
+  problems.push(...facts.discrepancies);
+
+  if (problems.length > 0) return failedMerge(problems, info);
+
+  deps.fs.writeText(fixturePath, serialized);
+  return {
+    written: true,
+    added: Object.keys(merged.responses).filter((key) => recorded.has(key)),
+    problems: [],
+    info,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Main
 
-type CliOptions = { out: string | undefined; allowDateMismatch: boolean; slim: boolean };
+type CliOptions = {
+  out: string | undefined;
+  allowDateMismatch: boolean;
+  slim: boolean;
+  writeBaseline: boolean;
+  /** Package names of Merge_Mode, or undefined when Merge_Mode is not selected. */
+  merge: string[] | undefined;
+};
 
-function parseArgs(argv: readonly string[]): CliOptions {
-  const options: CliOptions = { out: undefined, allowDateMismatch: false, slim: true };
+export function parseArgs(argv: readonly string[]): CliOptions {
+  const options: CliOptions = {
+    out: undefined,
+    allowDateMismatch: false,
+    slim: true,
+    writeBaseline: false,
+    merge: undefined,
+  };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
-    if (arg === "--out") {
+    if (arg === "--merge") {
+      const names: string[] = [];
+      while (i + 1 < argv.length && !(argv[i + 1] as string).startsWith("--")) {
+        names.push(argv[++i] as string);
+      }
+      if (names.length === 0) throw new Error("--merge needs at least one package name");
+      options.merge = names;
+    } else if (arg === "--out") {
       const value = argv[++i];
       if (value === undefined) throw new Error("--out needs a file path");
       options.out = resolve(value);
@@ -374,9 +670,20 @@ function parseArgs(argv: readonly string[]): CliOptions {
       options.allowDateMismatch = true;
     } else if (arg === "--full-packuments") {
       options.slim = false;
+    } else if (arg === "--write-baseline") {
+      options.writeBaseline = true;
     } else {
       throw new Error(`Unknown option: ${String(arg)}`);
     }
+  }
+  if (options.writeBaseline && argv.length > 1) {
+    throw new Error("--write-baseline cannot be combined with other options");
+  }
+  if (
+    options.merge !== undefined &&
+    (options.out !== undefined || options.allowDateMismatch || !options.slim || options.writeBaseline)
+  ) {
+    throw new Error("--merge cannot be combined with other options");
   }
   return options;
 }
@@ -392,7 +699,39 @@ function loadDotEnv(): void {
 
 async function main(): Promise<number> {
   const options = parseArgs(process.argv.slice(2));
+
+  if (options.writeBaseline) {
+    const count = writeBaseline(nodeBaselineFs);
+    console.log(`Wrote the Pre_Merge_Baseline with ${count} hashes to ${BASELINE_PATH}`);
+    return 0;
+  }
+
   loadDotEnv();
+
+  if (options.merge !== undefined) {
+    const token = getGithubToken();
+    console.log(
+      token === undefined
+        ? "No GITHUB_TOKEN: using unauthenticated GitHub limits."
+        : "GITHUB_TOKEN found: it is sent to GitHub only and never stored.",
+    );
+    const outcome = await runMerge(options.merge, {
+      fs: nodeBaselineFs,
+      transport: (input, init) => fetch(input, init),
+      token,
+      now: () => new Date(),
+      manifestText: readFileSync(MANIFEST_PATH, "utf8"),
+    });
+    for (const line of outcome.info) console.log(`  ${line}`);
+    if (!outcome.written) {
+      console.error("\nNot writing the fixture. Problems:");
+      for (const problem of outcome.problems) console.error(`  - ${problem}`);
+      return 1;
+    }
+    console.log(`\nAdded ${outcome.added.length} responses to ${HAUNTED_FIXTURE_PATH}:`);
+    for (const key of outcome.added) console.log(`  ${key}`);
+    return 0;
+  }
 
   const captured = new Date();
   const today = captured.toISOString().slice(0, 10);

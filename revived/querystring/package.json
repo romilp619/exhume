@@ -1,0 +1,63 @@
+{
+  "name": "@exhume/querystring",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup && tsc -p src/tsconfig.json --emitDeclarationOnly && node src/build/dual-dts.mjs",
+    "typecheck": "tsc -p src/tsconfig.json --noEmit",
+    "test": "vitest --run"
+  },
+  "tsup": [
+    {
+      "entry": {
+        "index": "src/entry-cjs.cts"
+      },
+      "format": [
+        "cjs"
+      ],
+      "outDir": "dist",
+      "tsconfig": "src/tsconfig.json",
+      "dts": false,
+      "clean": true
+    },
+    {
+      "entry": {
+        "index": "src/index.ts"
+      },
+      "format": [
+        "esm"
+      ],
+      "outDir": "dist",
+      "tsconfig": "src/tsconfig.json",
+      "dts": false,
+      "clean": false
+    }
+  ],
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "fast-check": "^4.11.0",
+    "original-querystring": "npm:querystring@0.2.1",
+    "tsup": "^8",
+    "typescript": "~6",
+    "vitest": "^5.1.2"
+  },
+  "private": false
+}

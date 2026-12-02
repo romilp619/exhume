@@ -20,6 +20,10 @@ import {
   type HauntedFixture,
 } from "./__fixtures__/haunted-example/transport";
 import { resolveVersion } from "./parsers/specifier";
+import { STALE_PUBLISH_THRESHOLD_DAYS } from "./scoring/classify";
+
+const IP_ADVISORY_ID = "CVE-2024-29415";
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const CHECKED_PACKAGES = ["lodash", "minimist", "moment", "express", "axios"] as const;
 
@@ -119,6 +123,93 @@ function checkAdvisoryHasFix(
     : null;
 }
 
+/**
+ * Req 20.6, 20.7. Returns a failure message naming the package and the advisory
+ * id unless `vulns` holds an advisory whose id or alias is `advisoryId` and
+ * whose affected range for `packageName` containing `resolvedVersion` has no
+ * `fixed` event. Returns null when the advisory is present and unfixed.
+ */
+function checkAdvisoryHasNoFix(
+  packageName: string,
+  resolvedVersion: string,
+  advisoryId: string,
+  vulns: unknown,
+): string | null {
+  const prefix = `${packageName}@${resolvedVersion}, advisory ${advisoryId}`;
+  const advisory = (Array.isArray(vulns) ? vulns : []).find(
+    (candidate): candidate is Record<string, unknown> =>
+      isRecord(candidate) &&
+      (candidate.id === advisoryId ||
+        (Array.isArray(candidate.aliases) && candidate.aliases.includes(advisoryId))),
+  );
+  if (advisory === undefined) {
+    return `${prefix}: the recorded OSV response has no advisory with this id or alias`;
+  }
+  if (!Array.isArray(advisory.affected)) {
+    return `${prefix}: advisory has no affected ranges`;
+  }
+
+  let containing = 0;
+  for (const entry of advisory.affected) {
+    if (!isRecord(entry) || !isRecord(entry.package)) continue;
+    if (entry.package.name !== packageName || entry.package.ecosystem !== "npm") continue;
+    if (!Array.isArray(entry.ranges)) continue;
+    for (const range of entry.ranges) {
+      if (!isRecord(range) || (range.type !== "SEMVER" && range.type !== "ECOSYSTEM")) continue;
+      for (const interval of intervalsOf(range.events)) {
+        if (!intervalContains(interval, resolvedVersion)) continue;
+        containing += 1;
+        if (interval.end !== null && interval.end.kind === "fixed") {
+          return `${prefix}: the affected range containing ${resolvedVersion} has fixed version ${interval.end.version}`;
+        }
+      }
+    }
+  }
+  return containing === 0 ? `${prefix}: no affected range contains ${resolvedVersion}` : null;
+}
+
+/**
+ * Req 20.8. Latest publish time among the `time` entries of recorded npm
+ * metadata other than `created` and `modified`, or null when there is none.
+ */
+function recordedLastPublish(packument: unknown): string | null {
+  if (!isRecord(packument) || !isRecord(packument.time)) return null;
+  let latest: string | null = null;
+  let latestMs = Number.NEGATIVE_INFINITY;
+  for (const [version, published] of Object.entries(packument.time)) {
+    if (version === "created" || version === "modified") continue;
+    if (typeof published !== "string") continue;
+    const ms = Date.parse(published);
+    if (Number.isNaN(ms)) continue;
+    if (ms > latestMs) {
+      latestMs = ms;
+      latest = published;
+    }
+  }
+  return latest;
+}
+
+/**
+ * Req 20.8. Returns a failure message naming the package and advisory id unless
+ * the last publish is at least `thresholdDays` before `captureTime`.
+ */
+function checkStalePublish(
+  packageName: string,
+  advisoryId: string,
+  lastPublish: string | null,
+  captureTime: string,
+  thresholdDays: number,
+): string | null {
+  const prefix = `${packageName}, advisory ${advisoryId}`;
+  if (lastPublish === null) {
+    return `${prefix}: the recorded npm metadata has no publish time`;
+  }
+  const days = (Date.parse(captureTime) - Date.parse(lastPublish)) / MS_PER_DAY;
+  return days >= thresholdDays
+    ? null
+    : `${prefix}: last publish ${lastPublish} is ${Math.floor(days)} days before the capture time ${captureTime}, fewer than ${thresholdDays}`;
+}
+
 /** Resolved_Version from the manifest specifier and the recorded npm metadata. */
 function recordedResolvedVersion(
   fixture: HauntedFixture,
@@ -182,6 +273,101 @@ describe("Haunted_Example_Fixture check (Req 18.14, 18.15, 18.16)", () => {
         .map((advisory) => checkAdvisoryHasFix(name, resolved, advisory))
         .filter((message): message is string => message !== null);
       expect(failures, failures.join("\n")).toEqual([]);
+    });
+  });
+
+  describe("ip (Req 20.6, 20.7, 20.8)", () => {
+    const specifier = declared.ip;
+    if (typeof specifier !== "string") {
+      throw new Error("Fixture_Check: ip is not declared in the haunted manifest");
+    }
+    const resolved = recordedResolvedVersion(fixture, "ip", specifier);
+
+    it("records CVE-2024-29415 with no fixed version in the range containing 2.0.1", () => {
+      expect(resolved, "ip: Resolved_Version").toBe("2.0.1");
+      const key = requestKey(
+        "POST",
+        OSV_URL,
+        JSON.stringify({ version: resolved, package: { name: "ip", ecosystem: "npm" } }),
+      );
+      const recorded = fixture.responses[key];
+      if (recorded === undefined || !isRecord(recorded.body)) {
+        throw new Error(`Fixture_Check: no recorded OSV response for ip@${resolved}`);
+      }
+      const message = checkAdvisoryHasNoFix("ip", resolved, IP_ADVISORY_ID, recorded.body.vulns);
+      expect(message ?? "", message ?? "").toBe("");
+    });
+
+    it("records a last publish at least the Stale_Publish_Threshold before the capture time", () => {
+      const packument = fixture.responses[`GET ${NPM_URL}ip`];
+      const message = checkStalePublish(
+        "ip",
+        IP_ADVISORY_ID,
+        recordedLastPublish(packument?.body),
+        fixture.captureTime,
+        STALE_PUBLISH_THRESHOLD_DAYS,
+      );
+      expect(message ?? "", message ?? "").toBe("");
+    });
+
+    describe("the checks themselves (Req 20.7)", () => {
+      const vuln = (events: unknown[], extra: Record<string, unknown> = {}) => ({
+        id: "GHSA-ip-test",
+        aliases: [IP_ADVISORY_ID],
+        affected: [
+          { package: { name: "ip", ecosystem: "npm" }, ranges: [{ type: "SEMVER", events }] },
+        ],
+        ...extra,
+      });
+
+      it("passes for an advisory matched by alias with only a last_affected end", () => {
+        expect(
+          checkAdvisoryHasNoFix("ip", "2.0.1", IP_ADVISORY_ID, [
+            vuln([{ introduced: "0" }, { last_affected: "2.0.1" }]),
+          ]),
+        ).toBeNull();
+      });
+
+      it("names ip and the advisory id when the advisory is missing", () => {
+        const message = checkAdvisoryHasNoFix("ip", "2.0.1", IP_ADVISORY_ID, [
+          { id: "GHSA-other", aliases: [], affected: [] },
+        ]);
+        expect(message).toContain("ip");
+        expect(message).toContain(IP_ADVISORY_ID);
+      });
+
+      it("names ip and the advisory id when the containing range has a fixed version", () => {
+        const message = checkAdvisoryHasNoFix("ip", "2.0.1", IP_ADVISORY_ID, [
+          vuln([{ introduced: "0" }, { fixed: "2.0.2" }]),
+        ]);
+        expect(message).toContain("ip");
+        expect(message).toContain(IP_ADVISORY_ID);
+      });
+
+      it("names ip and the advisory id when the last publish is under the threshold", () => {
+        const message = checkStalePublish(
+          "ip",
+          IP_ADVISORY_ID,
+          "2026-06-01T00:00:00.000Z",
+          "2026-12-01T00:00:00.000Z",
+          STALE_PUBLISH_THRESHOLD_DAYS,
+        );
+        expect(message).toContain("ip");
+        expect(message).toContain(IP_ADVISORY_ID);
+      });
+
+      it("ignores the created and modified entries when finding the last publish", () => {
+        expect(
+          recordedLastPublish({
+            time: {
+              created: "2012-01-01T00:00:00.000Z",
+              modified: "2026-01-01T00:00:00.000Z",
+              "1.0.0": "2013-01-01T00:00:00.000Z",
+              "2.0.0": "2014-01-01T00:00:00.000Z",
+            },
+          }),
+        ).toBe("2014-01-01T00:00:00.000Z");
+      });
     });
   });
 
