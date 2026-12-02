@@ -24,7 +24,7 @@ export type Transport = (input: string | URL, init?: RequestInit) => Promise<Res
 /** Per-request time limit (Req 10.1). */
 export const REQUEST_TIMEOUT_MS = 5000;
 
-export type FetchJsonOptions = {
+export type FetchJsonOptions<T = unknown> = {
   /** Replaces the network. Defaults to the global `fetch`. */
   transport?: Transport;
   /** Caller deadline (for example the Scan_Deadline), combined with the 5 s limit. */
@@ -33,6 +33,13 @@ export type FetchJsonOptions = {
   ttlMs?: number;
   /** Per-request limit override in milliseconds. Defaults to 5000. */
   timeoutMs?: number;
+  /**
+   * Optional reducer applied to the parsed body before it is cached. Its return
+   * value is what `fetchJson` returns and caches, so a large raw document can be
+   * garbage collected after reduction. A `null` result, or a throw, becomes
+   * `{ status: "error" }`. Without it the parsed body is returned as is.
+   */
+  reduce?: (data: unknown) => T | null;
 };
 
 const defaultTransport: Transport = (input, init) => fetch(input, init);
@@ -59,7 +66,7 @@ export async function fetchJson<T>(
   key: string,
   url: string,
   init?: RequestInit,
-  options: FetchJsonOptions = {},
+  options: FetchJsonOptions<T> = {},
 ): Promise<Fetched<T>> {
   try {
     const cached = cacheGet<T>(key);
@@ -70,7 +77,13 @@ export async function fetchJson<T>(
     const signal =
       callerSignal === undefined ? timeoutSignal : AbortSignal.any([timeoutSignal, callerSignal]);
 
-    const result = await requestJson<T>(url, init, signal, options.transport ?? defaultTransport);
+    const result = await requestJson<T>(
+      url,
+      init,
+      signal,
+      options.transport ?? defaultTransport,
+      options.reduce,
+    );
 
     if (result.status === "ok" || result.status === "not_found") {
       cacheSet(key, result, options.ttlMs);
@@ -86,6 +99,7 @@ async function requestJson<T>(
   init: RequestInit | undefined,
   signal: AbortSignal,
   transport: Transport,
+  reduce?: (data: unknown) => T | null,
 ): Promise<Fetched<T>> {
   if (signal.aborted) return { status: "timeout" };
 
@@ -107,7 +121,15 @@ async function requestJson<T>(
       // An abort while reading the body is a timeout; anything else is bad JSON.
       return signal.aborted ? { status: "timeout" } : { status: "error" };
     }
-    return { status: "ok", data: data as T };
+    if (reduce === undefined) return { status: "ok", data: data as T };
+
+    let reduced: T | null;
+    try {
+      reduced = reduce(data);
+    } catch {
+      return { status: "error" };
+    }
+    return reduced === null ? { status: "error" } : { status: "ok", data: reduced };
   } catch (err) {
     return signal.aborted || isAbortError(err) ? { status: "timeout" } : { status: "error" };
   }

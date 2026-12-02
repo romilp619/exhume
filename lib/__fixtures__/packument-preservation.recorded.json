@@ -1,0 +1,1059 @@
+{
+  "healthy": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": false,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "vulnerable": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [
+        {
+          "id": "GHSA-aaaa-bbbb-cccc",
+          "severity": "high",
+          "summary": "Prototype pollution",
+          "fixedVersion": "2.2.0"
+        }
+      ],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": false,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 11,
+      "scoreReasons": [
+        "1 vulnerability with a fixed version available (+5)",
+        "Highest known vulnerability severity is high (+6)"
+      ],
+      "unknownSignals": [],
+      "verdict": "at-risk",
+      "verdictReason": "Has 1 known vulnerability",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "deprecated": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": true,
+      "packageDeprecationMessage": "Use another package instead",
+      "versionDeprecated": true,
+      "versionDeprecationMessage": "Use another package instead",
+      "archived": false,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 40,
+      "scoreReasons": [
+        "Package is deprecated on npm (+40)"
+      ],
+      "unknownSignals": [],
+      "verdict": "dead",
+      "verdictReason": "Package is deprecated on npm",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "abandoned": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2019-03-01T00:00:00.000Z",
+      "lastPushDate": "2019-03-01T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": true,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 75,
+      "scoreReasons": [
+        "Source repository is archived (+35)",
+        "Last published 2,314 days ago (+30)",
+        "Last pushed to the source repository 2,314 days ago (+10)"
+      ],
+      "unknownSignals": [],
+      "verdict": "dead",
+      "verdictReason": "Source repository is archived",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "no-repository": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": null,
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": null,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "archived",
+        "daysSincePush"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "not_applicable"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 0
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "runtime-and-dev": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime",
+        "dev"
+      ],
+      "specifiers": {
+        "runtime": "^1.0.0",
+        "dev": "^2.0.0"
+      },
+      "resolvedVersion": "1.0.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": false,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "dev-only": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "dev"
+      ],
+      "specifiers": {
+        "dev": "~2.0.0"
+      },
+      "resolvedVersion": "2.0.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": false,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "npm-404": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": null,
+      "latestVersion": null,
+      "lastPublish": null,
+      "lastPushDate": null,
+      "vulnerabilities": [],
+      "packageDeprecated": null,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": null,
+      "versionDeprecationMessage": null,
+      "archived": null,
+      "weeklyDownloads": null,
+      "maintainerCount": null,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "deprecated",
+        "versionDeprecated",
+        "archived",
+        "vulnsNoFix",
+        "vulnsWithFix",
+        "highestSeverity",
+        "daysSincePublish",
+        "daysSincePush",
+        "weeklyDownloads",
+        "maintainerCount"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "not_found",
+        "downloads": "not_applicable",
+        "osv": "not_applicable",
+        "github": "not_applicable"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "npm-429": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": null,
+      "latestVersion": null,
+      "lastPublish": null,
+      "lastPushDate": null,
+      "vulnerabilities": [],
+      "packageDeprecated": null,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": null,
+      "versionDeprecationMessage": null,
+      "archived": null,
+      "weeklyDownloads": 250000,
+      "maintainerCount": null,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "deprecated",
+        "versionDeprecated",
+        "archived",
+        "vulnsNoFix",
+        "vulnsWithFix",
+        "highestSeverity",
+        "daysSincePublish",
+        "daysSincePush",
+        "maintainerCount"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "rate_limited",
+        "downloads": "ok",
+        "osv": "error",
+        "github": "error"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 0,
+        "github": 0
+      },
+      "second": {
+        "packument": 1,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "npm-500": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": null,
+      "latestVersion": null,
+      "lastPublish": null,
+      "lastPushDate": null,
+      "vulnerabilities": [],
+      "packageDeprecated": null,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": null,
+      "versionDeprecationMessage": null,
+      "archived": null,
+      "weeklyDownloads": 250000,
+      "maintainerCount": null,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "deprecated",
+        "versionDeprecated",
+        "archived",
+        "vulnsNoFix",
+        "vulnsWithFix",
+        "highestSeverity",
+        "daysSincePublish",
+        "daysSincePush",
+        "maintainerCount"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "error",
+        "downloads": "ok",
+        "osv": "error",
+        "github": "error"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 0,
+        "github": 0
+      },
+      "second": {
+        "packument": 1,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "npm-malformed-json": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": null,
+      "latestVersion": null,
+      "lastPublish": null,
+      "lastPushDate": null,
+      "vulnerabilities": [],
+      "packageDeprecated": null,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": null,
+      "versionDeprecationMessage": null,
+      "archived": null,
+      "weeklyDownloads": 250000,
+      "maintainerCount": null,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "deprecated",
+        "versionDeprecated",
+        "archived",
+        "vulnsNoFix",
+        "vulnsWithFix",
+        "highestSeverity",
+        "daysSincePublish",
+        "daysSincePush",
+        "maintainerCount"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "error",
+        "downloads": "ok",
+        "osv": "error",
+        "github": "error"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 0,
+        "github": 0
+      },
+      "second": {
+        "packument": 1,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "npm-network-error": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": null,
+      "latestVersion": null,
+      "lastPublish": null,
+      "lastPushDate": null,
+      "vulnerabilities": [],
+      "packageDeprecated": null,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": null,
+      "versionDeprecationMessage": null,
+      "archived": null,
+      "weeklyDownloads": 250000,
+      "maintainerCount": null,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "deprecated",
+        "versionDeprecated",
+        "archived",
+        "vulnsNoFix",
+        "vulnsWithFix",
+        "highestSeverity",
+        "daysSincePublish",
+        "daysSincePush",
+        "maintainerCount"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "error",
+        "downloads": "ok",
+        "osv": "error",
+        "github": "error"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 0,
+        "github": 0
+      },
+      "second": {
+        "packument": 1,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "downloads-404": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": false,
+      "weeklyDownloads": null,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "weeklyDownloads"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "not_found",
+        "osv": "ok",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "downloads-500": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": false,
+      "weeklyDownloads": null,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "weeklyDownloads"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "error",
+        "osv": "ok",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 1,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "osv-429": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": false,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "vulnsNoFix",
+        "vulnsWithFix",
+        "highestSeverity"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "rate_limited",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 1,
+        "github": 0
+      }
+    }
+  },
+  "osv-500": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": false,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "vulnsNoFix",
+        "vulnsWithFix",
+        "highestSeverity"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "error",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 1,
+        "github": 0
+      }
+    }
+  },
+  "osv-malformed-json": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": "2025-06-15T00:00:00Z",
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": false,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "vulnsNoFix",
+        "vulnsWithFix",
+        "highestSeverity"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "error",
+        "github": "ok"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 1,
+        "github": 0
+      }
+    }
+  },
+  "github-404": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": null,
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": null,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "archived",
+        "daysSincePush"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "not_found"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 0
+      }
+    }
+  },
+  "github-500": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": null,
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": null,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "archived",
+        "daysSincePush"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "error"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 1
+      }
+    }
+  },
+  "github-malformed-json": {
+    "certificate": {
+      "name": "<name>",
+      "kinds": [
+        "runtime"
+      ],
+      "specifiers": {
+        "runtime": "^2.0.0"
+      },
+      "resolvedVersion": "2.1.0",
+      "latestVersion": "2.1.0",
+      "lastPublish": "2025-06-01T00:00:00.000Z",
+      "lastPushDate": null,
+      "vulnerabilities": [],
+      "packageDeprecated": false,
+      "packageDeprecationMessage": null,
+      "versionDeprecated": false,
+      "versionDeprecationMessage": null,
+      "archived": null,
+      "weeklyDownloads": 250000,
+      "maintainerCount": 2,
+      "deadScore": 0,
+      "scoreReasons": [],
+      "unknownSignals": [
+        "archived",
+        "daysSincePush"
+      ],
+      "verdict": "healthy",
+      "verdictReason": "No abandonment signals",
+      "sources": {
+        "npm": "ok",
+        "downloads": "ok",
+        "osv": "ok",
+        "github": "error"
+      }
+    },
+    "requests": {
+      "first": {
+        "packument": 1,
+        "downloads": 1,
+        "osv": 1,
+        "github": 1
+      },
+      "second": {
+        "packument": 0,
+        "downloads": 0,
+        "osv": 0,
+        "github": 1
+      }
+    }
+  }
+}

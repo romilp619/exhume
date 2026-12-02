@@ -19,10 +19,10 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * Seconds. Covers the 10 s Scan_Deadline plus the manifest fetch that runs
- * before it (up to two 5 s GitHub calls) with headroom.
+ * Seconds. 45 s Scan_Deadline + manifest fetch (two 5 s GitHub calls) + 5 s
+ * headroom. Must stay a literal: Next.js reads it statically.
  */
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const rateLimiter = createRateLimiter();
 

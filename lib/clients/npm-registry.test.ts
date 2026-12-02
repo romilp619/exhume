@@ -1,7 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearCache } from "./cache";
 import { createCountingTransport } from "./counting-transport";
-import { createNpmClient, downloadsUrl, packumentUrl, parsePackument } from "./npm-registry";
+import {
+  createNpmClient,
+  downloadsUrl,
+  PACKUMENT_TIMEOUT_MS,
+  packumentUrl,
+  parsePackument,
+} from "./npm-registry";
 
 const REGISTRY = "https://registry.npmjs.org";
 const DOWNLOADS = "https://api.npmjs.org/downloads/point/last-week";
@@ -218,5 +224,54 @@ describe("createNpmClient", () => {
     const client = createNpmClient({ transport: ct.transport });
 
     expect(await client.fetchWeeklyDownloads("bad")).toEqual({ status: "error" });
+  });
+});
+
+describe("request time limits", () => {
+  beforeEach(() => clearCache());
+  afterEach(() => vi.restoreAllMocks());
+
+  it("defines the packument time limit as 30 000 ms", () => {
+    expect(PACKUMENT_TIMEOUT_MS).toBe(30_000);
+  });
+
+  it("passes 30 000 to AbortSignal.timeout for a packument request", async () => {
+    const spy = vi.spyOn(AbortSignal, "timeout");
+    const ct = createCountingTransport({
+      [`${REGISTRY}/left-pad`]: { status: 200, body: samplePackument },
+    });
+    const client = createNpmClient({ transport: ct.transport });
+
+    await client.fetchNpmMetadata("left-pad");
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(30_000);
+  });
+
+  it("passes 5000 to AbortSignal.timeout for a downloads request", async () => {
+    const spy = vi.spyOn(AbortSignal, "timeout");
+    const ct = createCountingTransport({
+      [`${DOWNLOADS}/left-pad`]: { status: 200, body: { downloads: 1234 } },
+    });
+    const client = createNpmClient({ transport: ct.transport });
+
+    await client.fetchWeeklyDownloads("left-pad");
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith(5000);
+  });
+
+  it("caches the reduced metadata, so a repeat returns an equal result without a request", async () => {
+    const ct = createCountingTransport({
+      [`${REGISTRY}/left-pad`]: { status: 200, body: samplePackument },
+    });
+    const client = createNpmClient({ transport: ct.transport });
+
+    const first = await client.fetchNpmMetadata("left-pad");
+    const second = await client.fetchNpmMetadata("left-pad");
+
+    expect(second).toEqual(first);
+    expect(first).toEqual({ status: "ok", data: parsePackument(samplePackument) });
+    expect(ct.count(`${REGISTRY}/left-pad`)).toBe(1);
   });
 });

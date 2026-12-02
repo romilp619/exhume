@@ -55,7 +55,7 @@ beforeEach(() => {
 describe("constants", () => {
   it("defines the dependency cap and the scan deadline", () => {
     expect(MAX_DEPENDENCIES).toBe(300);
-    expect(SCAN_DEADLINE_MS).toBe(10_000);
+    expect(SCAN_DEADLINE_MS).toBe(45_000);
   });
 });
 

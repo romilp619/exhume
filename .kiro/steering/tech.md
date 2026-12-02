@@ -42,6 +42,21 @@ The deployed app makes no calls to paid AI or LLM APIs. The resurrection agents 
 - **Error state**: map failures (timeout, rate limit, 404, network) to typed results, not raw exceptions. The UI shows a clear message, such as "GitHub rate limit reached, archived status unknown", and keeps rendering partial results.
 - All external calls go through the clients in `lib/clients/`. Components and route handlers never call external APIs directly.
 
+#### Timeouts and limits
+
+| Limit | Value | Where it lives | Why |
+| --- | --- | --- | --- |
+| Packument timeout (per request) | 30 s | `PACKUMENT_TIMEOUT_MS` in `lib/clients/npm-registry.ts` | The full npm document for `next` is about 31 MB uncompressed, and 30 s allows a sustained rate of about 1 MB/s of JSON while still capping slower transfers as `timeout`. |
+| Other per-request timeout (OSV, GitHub, downloads) | 5 s | `REQUEST_TIMEOUT_MS` in `lib/clients/http.ts` | These responses are a few KB, so 5 s is generous and a stuck request is reported quickly. |
+| Scan deadline | 45 s | `SCAN_DEADLINE_MS` in `lib/manifest-pipeline.ts` | The longest chain is one packument (30 s) followed by OSV or GitHub (5 s), and the extra 10 s covers queueing and parsing. Anything unsettled at 45 s is recorded as `timeout`. |
+| Packument concurrency | 4 | `PACKUMENT_CONCURRENCY` in `lib/scan.ts` | Each 31 MB document becomes a heap object of well over 100 MB, so four at a time bounds serverless memory and parse work. |
+| Shared request pool (OSV, GitHub, downloads) | 10 | `DEFAULT_CONCURRENCY` in `lib/scan.ts` | Packuments use their own lane, so small requests never queue behind large documents. |
+| Route `maxDuration` | 60 s | `app/api/scan/route.ts` | The 45 s scan plus the manifest fetch (two 5 s GitHub calls) plus 5 s of headroom is 60 s, which is also the highest value the default Vercel Hobby configuration accepts. |
+
+The packument limit is the only per-request limit above 5 s. Do not raise any other request to a longer limit without adding a reason here. A test enforces the invariants between these numbers (`app/api/scan/limits.test.ts`, added in task 6 of the `npm-packument-timeout-fix` spec): the packument timeout exceeds the 5 s limit, the scan deadline is at least the packument timeout plus 5 s plus 10 s, `maxDuration` covers the scan deadline plus two 5 s calls plus 5 s, and the packument concurrency does not exceed the shared pool. The same test checks that this file contains each value.
+
+> **Measured parse time (manual, one-off).** `JSON.parse` of a ~31 MB packument-shaped string took about 17 to 28 ms for a document in the style of `lib/clients/large-packument.fixture.ts` (few objects, long `readme` strings), and about 100 to 140 ms for a 34 MB document made of roughly 30 000 versions with small nested objects (dependency maps, `dist` blocks), which is closer to a real packument. Five runs each, Node 24.14.0 on Windows x64, Intel i7-14650HX, warm process. The numbers are from one fast desktop machine and will be several times higher on a small serverless instance. They cover only `JSON.parse`, not download, decompression or garbage collection. The virtual clock used in tests cannot measure this, so the tests prove the structural guarantee (small requests are not queued behind packuments) and not that event-loop blocking is gone.
+
 ### 3. Secrets only in `.env`, never committed
 
 - Read secrets only on the server, through `lib/env.ts`. Never expose them with a `NEXT_PUBLIC_` prefix.

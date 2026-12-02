@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CACHE_TTL_MS, clearCache, setCacheClock } from "@/lib/clients/cache";
+import { CACHE_TTL_MS, cacheGet, clearCache, setCacheClock } from "@/lib/clients/cache";
 import {
   classifyHttpFailure,
   fetchJson,
@@ -182,6 +182,93 @@ describe("fetchJson", () => {
       expect(first).toEqual({ status: "timeout" });
       expect(second).toEqual({ status: "ok", data: { ok: true } });
       expect(attempt).toBe(2);
+    });
+  });
+
+  describe("reduce hook", () => {
+    it("caches only the reduced value, not the raw body", async () => {
+      const raw = { big: "x".repeat(100), keep: 7 };
+      const reduce = vi.fn((data: unknown): number | null =>
+        typeof data === "object" && data !== null ? (data as { keep: number }).keep : null,
+      );
+      const { transport, calls } = scriptedTransport([() => Promise.resolve(jsonResponse(raw))]);
+
+      const first = await fetchJson<number>("reduce-cache", URL_UNDER_TEST, undefined, {
+        transport,
+        reduce,
+      });
+
+      expect(first).toEqual({ status: "ok", data: 7 });
+      expect(reduce).toHaveBeenCalledTimes(1);
+      expect(reduce).toHaveBeenCalledWith(raw);
+      // The entry in the cache is the reduced result.
+      expect(cacheGet("reduce-cache")).toEqual({ status: "ok", data: 7 });
+
+      // A second call is served from the cache: no request, no second reduction.
+      const second = await fetchJson<number>("reduce-cache", URL_UNDER_TEST, undefined, {
+        transport,
+        reduce,
+      });
+      expect(second).toEqual({ status: "ok", data: 7 });
+      expect(calls).toHaveLength(1);
+      expect(reduce).toHaveBeenCalledTimes(1);
+    });
+
+    it("maps a null reduction to error and does not cache it", async () => {
+      const reduce = (): null => null;
+      const { transport, calls } = scriptedTransport([() => Promise.resolve(jsonResponse({ a: 1 }))]);
+
+      const first = await fetchJson<number>("reduce-null", URL_UNDER_TEST, undefined, { transport, reduce });
+      const second = await fetchJson<number>("reduce-null", URL_UNDER_TEST, undefined, { transport, reduce });
+
+      expect(first).toEqual({ status: "error" });
+      expect(second).toEqual({ status: "error" });
+      expect(cacheGet("reduce-null")).toBeUndefined();
+      expect(calls).toHaveLength(2);
+    });
+
+    it("maps a throwing reduction to error and does not cache it", async () => {
+      const reduce = (): number => {
+        throw new Error("boom");
+      };
+      const { transport } = scriptedTransport([() => Promise.resolve(jsonResponse({ a: 1 }))]);
+
+      const result = await fetchJson<number>("reduce-throw", URL_UNDER_TEST, undefined, { transport, reduce });
+
+      expect(result).toEqual({ status: "error" });
+      expect(cacheGet("reduce-throw")).toBeUndefined();
+    });
+
+    it("does not call the reducer for a failed response", async () => {
+      const reduce = vi.fn((): number | null => 1);
+      const { transport } = scriptedTransport([() => Promise.resolve(new Response("{}", { status: 404 }))]);
+
+      const result = await fetchJson<number>("reduce-404", URL_UNDER_TEST, undefined, { transport, reduce });
+
+      expect(result).toEqual({ status: "not_found" });
+      expect(reduce).not.toHaveBeenCalled();
+    });
+
+    it("without a hook returns and caches the parsed body as before", async () => {
+      const { transport } = scriptedTransport([() => Promise.resolve(jsonResponse({ a: 1 }))]);
+
+      const result = await fetchJson("no-reduce", URL_UNDER_TEST, undefined, { transport });
+
+      expect(result).toEqual({ status: "ok", data: { a: 1 } });
+      expect(cacheGet("no-reduce")).toEqual({ status: "ok", data: { a: 1 } });
+    });
+
+    it("keeps REQUEST_TIMEOUT_MS at 5000 when a reducer is given", async () => {
+      const spy = vi.spyOn(AbortSignal, "timeout");
+      const { transport } = scriptedTransport([() => Promise.resolve(jsonResponse({ a: 1 }))]);
+
+      await fetchJson<number>("reduce-timeout", URL_UNDER_TEST, undefined, {
+        transport,
+        reduce: () => 1,
+      });
+
+      expect(REQUEST_TIMEOUT_MS).toBe(5000);
+      expect(spy).toHaveBeenCalledWith(5000);
     });
   });
 

@@ -3,7 +3,8 @@
  *
  * - Each Dependency becomes exactly one Death_Certificate or one
  *   Unscanned_Dependency (Req 13.4).
- * - Requests go through a bounded pool and an in-flight promise map, so each
+ * - Requests go through bounded pools (a shared pool, plus a separate one for
+ *   npm packuments) and an in-flight promise map, so each
  *   source is requested at most once per package name and version per scan
  *   (Req 10.5). Both live inside one `runScan` call; nothing is kept at module
  *   level, and no copy of a result is retained (Req 13.6).
@@ -40,13 +41,20 @@ import type {
 } from "@/lib/types";
 import { validatePackageName } from "@/lib/validation/package-name";
 
-/** Default size of the request pool (Design: "about 10"). */
+/** Default size of the shared request pool (OSV, GitHub, downloads). */
 export const DEFAULT_CONCURRENCY = 10;
+
+/**
+ * Maximum npm packument requests in flight at once. Packuments can reach about
+ * 31 MB, so they get their own lane: they bound peak memory and parse work, and
+ * they never hold a slot of the shared pool that small requests need.
+ */
+export const PACKUMENT_CONCURRENCY = 4;
 
 const KIND_ORDER: readonly DependencyKind[] = ["runtime", "dev"];
 
 export type ScanOptions = {
-  /** Scan_Deadline in milliseconds (10_000 in production). */
+  /** Scan_Deadline in milliseconds (`SCAN_DEADLINE_MS`, 45_000 in production). */
   deadlineMs: number;
   /** Scan_Time: the injected clock origin for every day count. */
   scanTime: Date;
@@ -60,8 +68,10 @@ export type ScanOptions = {
   transport?: Transport;
   /** `GITHUB_TOKEN` (from `getGithubToken()` in the caller) when `clients` is not given. */
   token?: string | undefined;
-  /** Maximum requests in flight at once. Defaults to {@link DEFAULT_CONCURRENCY}. */
+  /** Maximum shared-pool requests in flight at once. Defaults to {@link DEFAULT_CONCURRENCY}. */
   concurrency?: number;
+  /** Maximum packument requests in flight at once. Defaults to {@link PACKUMENT_CONCURRENCY}. */
+  packumentConcurrency?: number;
 };
 
 // ---------------------------------------------------------------------------
@@ -69,9 +79,12 @@ export type ScanOptions = {
 
 type Limiter = <T>(task: () => Promise<T>) => Promise<T>;
 
-/** FIFO semaphore. A released slot is handed straight to the next waiter, so the limit is never exceeded. */
-function createLimiter(max: number): Limiter {
-  const limit = Math.max(1, Math.floor(Number.isFinite(max) ? max : DEFAULT_CONCURRENCY));
+/**
+ * FIFO semaphore. A released slot is handed straight to the next waiter, so the limit is never exceeded.
+ * `max` is floored and clamped to at least 1; a non-finite value becomes `fallback`.
+ */
+function createLimiter(max: number, fallback: number): Limiter {
+  const limit = Math.max(1, Math.floor(Number.isFinite(max) ? max : fallback));
   let active = 0;
   const waiting: Array<() => void> = [];
 
@@ -115,19 +128,41 @@ const TIMED_OUT = { status: "timeout" } as const;
 type ScanContext = {
   clients: ClientBundle;
   signal: AbortSignal;
-  /** Runs one deduplicated, pooled request. Never rejects. */
-  request: <T>(key: string, task: () => Promise<Fetched<T>>) => Promise<Fetched<T>>;
+  /**
+   * Runs one deduplicated request on the given lane (default `"shared"`).
+   * Never rejects.
+   */
+  request: <T>(
+    key: string,
+    task: () => Promise<Fetched<T>>,
+    lane?: RequestLane,
+  ) => Promise<Fetched<T>>;
 };
 
-function createContext(clients: ClientBundle, signal: AbortSignal, concurrency: number): ScanContext {
-  const limit = createLimiter(concurrency);
+/** `packument` is the npm packument pool; `shared` serves every other source. */
+type RequestLane = "packument" | "shared";
+
+function createContext(
+  clients: ClientBundle,
+  signal: AbortSignal,
+  concurrency: number,
+  packumentConcurrency: number,
+): ScanContext {
+  const limiters: Record<RequestLane, Limiter> = {
+    shared: createLimiter(concurrency, DEFAULT_CONCURRENCY),
+    packument: createLimiter(packumentConcurrency, PACKUMENT_CONCURRENCY),
+  };
   const inFlight = new Map<string, Promise<Fetched<unknown>>>();
 
-  function request<T>(key: string, task: () => Promise<Fetched<T>>): Promise<Fetched<T>> {
+  function request<T>(
+    key: string,
+    task: () => Promise<Fetched<T>>,
+    lane: RequestLane = "shared",
+  ): Promise<Fetched<T>> {
     const existing = inFlight.get(key);
     if (existing !== undefined) return existing as Promise<Fetched<T>>;
 
-    const pending: Promise<Fetched<T>> = limit(async (): Promise<Fetched<T>> => {
+    const pending: Promise<Fetched<T>> = limiters[lane](async (): Promise<Fetched<T>> => {
       // A request still queued when the deadline fires is never sent.
       if (signal.aborted) return TIMED_OUT;
       return task();
@@ -268,7 +303,11 @@ async function collectDependency(
   const { name } = dependency;
 
   try {
-    const npm = await request(`npm:${name}`, () => clients.npm.fetchNpmMetadata(name));
+    const npm = await request(
+      `npm:${name}`,
+      () => clients.npm.fetchNpmMetadata(name),
+      "packument",
+    );
     state.npm = npm;
 
     if (npm.status === "not_found") {
@@ -395,6 +434,7 @@ export async function runScan(
       clients,
       deadline.signal,
       options.concurrency ?? DEFAULT_CONCURRENCY,
+      options.packumentConcurrency ?? PACKUMENT_CONCURRENCY,
     );
 
     const unscanned: UnscannedDependency[] = [];

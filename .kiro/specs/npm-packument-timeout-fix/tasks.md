@@ -1,6 +1,6 @@
 # Implementation Plan
 
-- [ ] 1. Write bug condition exploration test
+- [x] 1. Write bug condition exploration test
   - **Property 1: Bug Condition** - Large packuments time out and starve small requests
   - **CRITICAL**: This test MUST FAIL on unfixed code. Failure confirms the bug exists.
   - **DO NOT attempt to fix the test or the code when it fails**
@@ -24,7 +24,7 @@
   - Mark the task complete when the tests are written, run, and the failures are documented
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.8_
 
-- [ ] 2. Write preservation property tests (BEFORE implementing fix)
+- [x] 2. Write preservation property tests (BEFORE implementing fix)
   - **Property 2: Preservation** - Behavior outside the bug condition is unchanged
   - **IMPORTANT**: Follow the observation-first methodology
   - Observe on UNFIXED code, for inputs where `isBugCondition` is false (small documents, no packument over 5 s, scan under 10 s, small requests not queued behind packuments):
@@ -43,9 +43,9 @@
   - Mark the task complete when the tests are written, run, and passing on unfixed code
   - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11_
 
-- [ ] 3. Fix for npm packument timeouts, short scan deadline and shared request pool
+- [x] 3. Fix for npm packument timeouts, short scan deadline and shared request pool
 
-  - [ ] 3.1 Add the optional `reduce` hook to `fetchJson`
+  - [x] 3.1 Add the optional `reduce` hook to `fetchJson`
     - In `lib/clients/http.ts`, add `reduce?: (data: unknown) => T | null` to `FetchJsonOptions`
     - Apply it to the parsed body before caching and return the reduced value. A `null` result becomes `{ status: "error" }`.
     - Without the option, behavior is unchanged. Keep `REQUEST_TIMEOUT_MS` at 5000 and the call signature compatible.
@@ -54,7 +54,7 @@
     - _Preservation: calls without `reduce` return and cache exactly what they did before_
     - _Requirements: 2.2, 3.4, 3.5, 3.6_
 
-  - [ ] 3.2 Add the packument timeout to the npm client
+  - [x] 3.2 Add the packument timeout to the npm client
     - In `lib/clients/npm-registry.ts`, export `PACKUMENT_TIMEOUT_MS = 30_000` with a comment giving the sizing (31 MB at about 1 MB/s)
     - Pass `timeoutMs: PACKUMENT_TIMEOUT_MS` and `reduce: parsePackument` to the packument `fetchJson` call only
     - Leave `fetchWeeklyDownloads` on the default 5 s limit
@@ -63,7 +63,7 @@
     - _Preservation: OSV, GitHub and downloads keep the 5 s limit_
     - _Requirements: 2.1, 2.2, 2.5, 3.1, 3.2_
 
-  - [ ] 3.3 Add a separate packument limiter to the scan
+  - [x] 3.3 Add a separate packument limiter to the scan
     - In `lib/scan.ts`, export `PACKUMENT_CONCURRENCY = 4`
     - Build a second limiter in `createContext`, and give `request` a `lane: "packument" | "shared"` argument that defaults to `"shared"`
     - Use `lane: "packument"` for the npm packument call in `collectDependency`. Downloads, OSV and GitHub stay on the shared pool of 10 (`DEFAULT_CONCURRENCY`).
@@ -75,7 +75,7 @@
     - _Preservation: deduplication, deadline skip and error mapping behave as before_
     - _Requirements: 2.4, 3.3, 3.5_
 
-  - [ ] 3.4 Raise the scan deadline
+  - [x] 3.4 Raise the scan deadline
     - In `lib/manifest-pipeline.ts`, set `SCAN_DEADLINE_MS = 45_000` and update its comment
     - Confirm `app/api/scan/handler.ts` and `mcp/graveyard-mcp/src/server.ts` import the constant and need no other edit
     - _Bug_Condition: isBugCondition(input) where estimatedScanTime(input) is greater than 10_000 and at most 45_000_
@@ -83,28 +83,28 @@
     - _Preservation: deadline abort semantics (in-flight aborted, queued skipped, partial result)_
     - _Requirements: 2.3, 3.3_
 
-  - [ ] 3.5 Raise the route `maxDuration`
+  - [x] 3.5 Raise the route `maxDuration`
     - In `app/api/scan/route.ts`, set `export const maxDuration = 60;` as a literal, because Next.js reads it statically
     - Update the comment to "45 s Scan_Deadline + manifest fetch (two 5 s GitHub calls) + 5 s headroom"
     - _Bug_Condition: route maxDuration (30 s) is below the new scan deadline plus the manifest fetch_
     - _Expected_Behavior: maxDuration * 1000 >= SCAN_DEADLINE_MS + 2 * REQUEST_TIMEOUT_MS + 5_000_
     - _Requirements: 2.6_
 
-  - [ ] 3.6 Verify bug condition exploration test now passes
+  - [x] 3.6 Verify bug condition exploration test now passes
     - **Property 1: Expected Behavior** - Large packuments complete with real data
     - **IMPORTANT**: Re-run the SAME tests from task 1. Do NOT write new tests.
     - Run `vitest --run lib/scan.packument-timeout.test.ts`
     - **EXPECTED OUTCOME**: Tests PASS (confirms the bug is fixed). Case 5 shows npm `timeout` at 30 s and no data-backed healthy verdict.
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.8_
 
-  - [ ] 3.7 Verify preservation tests still pass
+  - [x] 3.7 Verify preservation tests still pass
     - **Property 2: Preservation** - Behavior outside the bug condition is unchanged
     - **IMPORTANT**: Re-run the SAME tests from task 2. Do NOT write new tests.
     - Run `vitest --run lib/scan.packument-preservation.prop.test.ts`
     - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.11_
 
-- [ ] 4. Update existing tests for the new values
+- [x] 4. Update existing tests for the new values
   - `lib/manifest-pipeline.test.ts`: change the assertion to `SCAN_DEADLINE_MS === 45_000`
   - `lib/clients/npm-registry.test.ts`: assert `PACKUMENT_TIMEOUT_MS` is 30 000, `fetchNpmMetadata` passes 30 000 to `AbortSignal.timeout`, and `fetchWeeklyDownloads` passes 5000
   - `lib/clients/http.test.ts`: assert the `reduce` hook runs before caching, a `null` reduction yields `error`, no hook keeps current behavior, and `REQUEST_TIMEOUT_MS` stays 5000
@@ -112,24 +112,24 @@
   - Check `app/api/scan/handler.test.ts`, `app/api/scan/mcp-parity.test.ts`, `lib/scan.haunted.test.ts` and `mcp/graveyard-mcp/src/tools/network-call.test.ts` for assumptions about the 10 s deadline, and update only what the new defaults break
   - _Requirements: 2.1, 2.3, 2.4, 2.6, 3.1, 3.10_
 
-- [ ] 5. Update documentation
-  - [ ] 5.1 Update steering `tech.md`
+- [x] 5. Update documentation
+  - [x] 5.1 Update steering `tech.md`
     - In `.kiro/steering/tech.md` under rule 2, add a "Timeouts and limits" table with the packument timeout (30 s), other per-request timeout (5 s), scan deadline (45 s), packument concurrency (4), shared pool (10) and route `maxDuration` (60 s), with one sentence of reasoning for each
     - State that the packument limit is the only per-request limit above 5 s and that a test enforces the invariants
     - Add a note with the manually measured parse time of a 31 MB document (run it once, since the virtual clock cannot measure it)
     - _Requirements: 2.7_
 
-  - [ ] 5.2 Update the `graveyard-mcp` README
+  - [x] 5.2 Update the `graveyard-mcp` README
     - In `mcp/graveyard-mcp/README.md`, replace "10 000 ms" in the Deadline paragraph with 45 000 ms
     - Mention the 30 s packument limit and the packument concurrency of 4
     - Note that hosts with a tool timeout under 45 s will cut the call off first
     - _Requirements: 2.3, 2.7_
 
-  - [ ] 5.3 Update the root README if it lists scan limits
+  - [x] 5.3 Update the root README if it lists scan limits
     - The root `README.md` currently has no timeout or deadline text, so add a short "Scan limits" note only if one exists by now. Otherwise skip this sub-task and record that in the commit message.
     - _Requirements: 2.7_
 
-- [ ] 6. Write limit consistency and extra property tests
+- [x] 6. Write limit consistency and extra property tests
   - **Property 3: Configuration** - Limits are consistent and documented
   - Add `app/api/scan/limits.test.ts`:
     - Read `route.ts`, extract the `maxDuration` literal, and assert `maxDuration * 1000 >= SCAN_DEADLINE_MS + 2 * REQUEST_TIMEOUT_MS + 5_000`
@@ -147,6 +147,6 @@
   - Confirm `scan.haunted.test.ts`, `Graveyard.haunted-revived.test.tsx` and `mcp-parity.test.ts` pass unchanged
   - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.6, 2.7, 3.9, 3.10_
 
-- [ ] 7. Checkpoint - Ensure all tests pass
+- [x] 7. Checkpoint - Ensure all tests pass
   - Run `vitest --run` for the whole workspace (single run, never watch mode) and confirm no test uses live network
   - Ensure all tests pass, ask the user if questions arise.

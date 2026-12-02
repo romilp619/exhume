@@ -16,6 +16,17 @@ import { extractGithubRepo } from "@/lib/parsers/npm-repository";
 const REGISTRY_BASE = "https://registry.npmjs.org/";
 const DOWNLOADS_BASE = "https://api.npmjs.org/downloads/point/last-week/";
 
+/**
+ * Time limit for a packument request, longer than the 5 s default.
+ *
+ * Sized for the largest packuments. The `next` packument is about 31 MB, which
+ * takes about 31 s at roughly 1 MB/s. On a typical connection (several MB/s) it
+ * finishes well inside 30 s, and the limit stays a fixed cap so a stalled
+ * transfer is still reported as `timeout`. Only packument requests use it; the
+ * downloads API keeps the 5 s default.
+ */
+export const PACKUMENT_TIMEOUT_MS = 30_000;
+
 /** `time` keys that are not version publish times. */
 const NON_VERSION_TIME_KEYS: ReadonlySet<string> = new Set(["created", "modified"]);
 
@@ -192,17 +203,15 @@ export function createNpmClient(options: NpmClientOptions = {}): NpmClient {
       // "." and ".." are never valid package names, and a URL parser would
       // collapse them out of the path, so no request is sent.
       if (isDotSegment(name)) return { status: "not_found" };
-      const result = await fetchJson<unknown>(
+      // The packument is reduced inside fetchJson so the raw document (tens of MB
+      // for the largest packages) is not held in the cache. A body that is not
+      // a JSON object reduces to null and maps to `error`, as before.
+      return fetchJson<NpmMetadata>(
         `npm:packument:${name}`,
         packumentUrl(name),
         { headers: { Accept: "application/json" } },
-        fetchOptions,
+        { ...fetchOptions, timeoutMs: PACKUMENT_TIMEOUT_MS, reduce: parsePackument },
       );
-      if (result.status !== "ok") {
-        return { status: result.status };
-      }
-      const metadata = parsePackument(result.data);
-      return metadata === null ? { status: "error" } : { status: "ok", data: metadata };
     },
 
     async fetchWeeklyDownloads(name) {

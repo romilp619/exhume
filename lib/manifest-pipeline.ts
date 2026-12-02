@@ -14,8 +14,13 @@ import { parseManifest } from "@/lib/parsers/package-json";
 import type { DependencyManifest, RepoRef } from "@/lib/types";
 import { MAX_UPLOAD_BYTES, validateUpload } from "@/lib/validation/upload";
 
-/** Scan_Deadline in milliseconds (Req 13.1). */
-export const SCAN_DEADLINE_MS = 10_000;
+/**
+ * Scan_Deadline in milliseconds (Req 13.1). The longest dependency chain is one
+ * packument (up to 30 s), then OSV and GitHub in parallel (up to 5 s), which is
+ * 35 s. The other 10 s covers queueing and parse headroom. Anything unsettled
+ * at the deadline is recorded as `timeout`.
+ */
+export const SCAN_DEADLINE_MS = 45_000;
 
 /** Largest Dependency_Manifest the scan accepts (Req 4.10). */
 export const MAX_DEPENDENCIES = 300;

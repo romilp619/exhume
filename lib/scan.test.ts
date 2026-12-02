@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ClientBundle } from "@/lib/clients/bundle";
 import { clearCache } from "@/lib/clients/cache";
 import { createCountingTransport } from "@/lib/clients/counting-transport";
-import { runScan } from "@/lib/scan";
+import { DEFAULT_CONCURRENCY, PACKUMENT_CONCURRENCY, runScan } from "@/lib/scan";
 import type {
   Dependency,
   DependencyManifest,
@@ -235,7 +235,7 @@ describe("runScan deadline (Req 13.3)", () => {
 
     const promise = runScan(
       manifestOf(dep("a", { runtime: "^1.0.0" }), dep("b", { runtime: "^1.0.0" })),
-      { deadlineMs: 500, scanTime: SCAN_TIME, clients, concurrency: 1 },
+      { deadlineMs: 500, scanTime: SCAN_TIME, clients, concurrency: 1, packumentConcurrency: 1 },
     );
     await vi.advanceTimersByTimeAsync(500);
     const result = await promise;
@@ -247,6 +247,25 @@ describe("runScan deadline (Req 13.3)", () => {
     }
   });
 
+  it("skips packument requests still queued at the deadline once the packument lane is full", async () => {
+    // Every packument hangs, so only PACKUMENT_CONCURRENCY are ever sent; the rest stay queued.
+    const { clients, npm } = mockClients({ npm: () => NEVER() });
+
+    const names = ["a", "b", "c", "d", "e", "f"];
+    const promise = runScan(manifestOf(...names.map((n) => dep(n, { runtime: "^1.0.0" }))), {
+      deadlineMs: 500,
+      scanTime: SCAN_TIME,
+      clients,
+    });
+    await vi.advanceTimersByTimeAsync(500);
+    const result = await promise;
+
+    expect(npm).toHaveBeenCalledTimes(PACKUMENT_CONCURRENCY);
+    expect(result.certificates).toHaveLength(names.length);
+    for (const certificate of result.certificates) {
+      expect(certificate.sources.npm).toBe("timeout");
+    }
+  });
   it("works with the real clients: hanging transport requests become `timeout`", async () => {
     const counting = createCountingTransport({
       "https://registry.npmjs.org/slow": { status: 200, hang: true },
@@ -544,20 +563,30 @@ describe("runScan concurrency (Req 13.2)", () => {
   });
 
   it("never exceeds the configured number of requests in flight", async () => {
-    let active = 0;
-    let peak = 0;
-    const tracked = async <T>(value: T): Promise<T> => {
-      active += 1;
-      peak = Math.max(peak, active);
-      await new Promise((resolve) => setTimeout(resolve, 3));
-      active -= 1;
-      return value;
+    // Packuments run in their own lane, so the shared pool and the packument
+    // lane are measured separately, each against its own configured limit.
+    const counter = () => {
+      let active = 0;
+      let peak = 0;
+      return {
+        peak: () => peak,
+        track: async <T>(value: T): Promise<T> => {
+          active += 1;
+          peak = Math.max(peak, active);
+          await new Promise((resolve) => setTimeout(resolve, 3));
+          active -= 1;
+          return value;
+        },
+      };
     };
+    const shared = counter();
+    const packuments = counter();
     const { clients } = mockClients({
-      npm: (name) => tracked(ok(metadata({ repoRef: { owner: "acme", repo: name } }))),
-      downloads: () => tracked(ok(10)),
-      osv: () => tracked(ok<VulnerabilityRecord[]>([])),
-      github: () => tracked(ok(githubRepo())),
+      npm: (name) =>
+        packuments.track(ok(metadata({ repoRef: { owner: "acme", repo: name } }))),
+      downloads: () => shared.track(ok(10)),
+      osv: () => shared.track(ok<VulnerabilityRecord[]>([])),
+      github: () => shared.track(ok(githubRepo())),
     });
 
     const dependencies = Array.from({ length: 8 }, (_, i) => dep(`pkg-${i}`, { runtime: "^1.0.0" }));
@@ -566,9 +595,105 @@ describe("runScan concurrency (Req 13.2)", () => {
       scanTime: SCAN_TIME,
       clients,
       concurrency: 3,
+      packumentConcurrency: 2,
     });
     expect(result.certificates).toHaveLength(8);
-    expect(peak).toBe(3);
+    expect(shared.peak()).toBe(3);
+    expect(packuments.peak()).toBe(2);
+  });
+
+  it("defines the packument concurrency as 4, within the shared pool size", () => {
+    expect(PACKUMENT_CONCURRENCY).toBe(4);
+    expect(DEFAULT_CONCURRENCY).toBe(10);
+    expect(PACKUMENT_CONCURRENCY).toBeLessThanOrEqual(DEFAULT_CONCURRENCY);
+  });
+
+  it("keeps at most PACKUMENT_CONCURRENCY packuments in flight by default", async () => {
+    let active = 0;
+    let peak = 0;
+    const { clients, npm } = mockClients({
+      npm: async () => {
+        active += 1;
+        peak = Math.max(peak, active);
+        await new Promise((resolve) => setTimeout(resolve, 3));
+        active -= 1;
+        return ok(metadata());
+      },
+    });
+
+    const dependencies = Array.from({ length: 12 }, (_, i) => dep(`pkg-${i}`, { runtime: "^1.0.0" }));
+    const result = await runScan(manifestOf(...dependencies), {
+      deadlineMs: DEADLINE_MS,
+      scanTime: SCAN_TIME,
+      clients,
+    });
+
+    expect(result.certificates).toHaveLength(12);
+    expect(npm).toHaveBeenCalledTimes(12);
+    expect(peak).toBe(PACKUMENT_CONCURRENCY);
+  });
+
+  it("never lets a packument hold a shared slot: small requests start while 10 packuments are in flight", async () => {
+    let open!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    let packumentsInFlight = 0;
+    let packumentPeak = 0;
+    const { clients, npm, downloads, osv, github } = mockClients({
+      npm: async (name) => {
+        if (name === "small") return ok(metadata({ repoRef: { owner: "acme", repo: "small" } }));
+        packumentsInFlight += 1;
+        packumentPeak = Math.max(packumentPeak, packumentsInFlight);
+        await gate;
+        packumentsInFlight -= 1;
+        return ok(metadata());
+      },
+    });
+
+    // "small" is first, so its packument settles at once; the ten large ones then hold the packument lane.
+    const bigNames = Array.from({ length: 10 }, (_, i) => `big-${i}`);
+    const promise = runScan(
+      manifestOf(...["small", ...bigNames].map((n) => dep(n, { runtime: "^1.0.0" }))),
+      {
+        deadlineMs: DEADLINE_MS,
+        scanTime: SCAN_TIME,
+        clients,
+        // A shared pool of 2 would be full if packuments used it.
+        concurrency: 2,
+        packumentConcurrency: 10,
+      },
+    );
+
+    // All ten large packuments are in flight, and the small dependency's other sources have started.
+    await vi.waitFor(() => {
+      expect(packumentsInFlight).toBe(10);
+      expect(downloads).toHaveBeenCalledWith("small");
+      expect(osv).toHaveBeenCalledWith("small", "1.2.0");
+      expect(github).toHaveBeenCalledWith({ owner: "acme", repo: "small" });
+    });
+    expect(npm).toHaveBeenCalledTimes(11);
+    expect(packumentPeak).toBe(10);
+
+    open();
+    const result = await promise;
+    expect(result.certificates).toHaveLength(11);
+    expect(byName(result)["small"]!.sources).toEqual({
+      npm: "ok",
+      downloads: "ok",
+      osv: "ok",
+      github: "ok",
+    });
+  });
+
+  it("deduplicates a packument requested twice in one scan on the packument lane", async () => {
+    const { clients, npm } = mockClients();
+    const result = await runScan(
+      manifestOf(dep("pkg", { runtime: "^1.0.0" }), dep("pkg", { dev: "^1.0.0" })),
+      { deadlineMs: DEADLINE_MS, scanTime: SCAN_TIME, clients, packumentConcurrency: 1 },
+    );
+    expect(npm).toHaveBeenCalledTimes(1);
+    expect(result.certificates.every((c) => c.sources.npm === "ok")).toBe(true);
   });
 });
 

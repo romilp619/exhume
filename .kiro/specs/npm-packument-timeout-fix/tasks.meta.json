@@ -1,0 +1,278 @@
+{
+  "pbtResults": {
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796231825640
+    },
+    "6. Write limit consistency and extra property tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233189259
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078477
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230090907
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796231333265
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078550
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796231336720
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796231840963
+      }
+    ],
+    "3.1 Add the optional `reduce` hook to `fetchJson`": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078601
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796231844048
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796231886424
+      }
+    ],
+    "3.2 Add the packument timeout to the npm client": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078659
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796231889908
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796231952492
+      }
+    ],
+    "3.3 Add a separate packument limiter to the scan": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078722
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796231958063
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232130058
+      }
+    ],
+    "3.4 Raise the scan deadline": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078771
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232134483
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232199696
+      }
+    ],
+    "3.5 Raise the route `maxDuration`": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078820
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232206571
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232242317
+      }
+    ],
+    "3.6 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078861
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232248331
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232280993
+      }
+    ],
+    "3.7 Verify preservation tests still pass": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078904
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232248376
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232281768
+      }
+    ],
+    "4. Update existing tests for the new values": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078944
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232288856
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232464049
+      }
+    ],
+    "5.1 Update steering `tech.md`": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230078984
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232468899
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232537961
+      }
+    ],
+    "5.2 Update the `graveyard-mcp` README": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230079024
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232542460
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232597915
+      }
+    ],
+    "5.3 Update the root README if it lists scan limits": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230079070
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232598422
+      }
+    ],
+    "6. Write limit consistency and extra property tests": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230079130
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232603713
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796233216708
+      }
+    ],
+    "7. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796230079176
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796233221569
+      },
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796233299112
+      }
+    ],
+    "3. Fix for npm packument timeouts, short scan deadline and shared request pool": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232281807
+      }
+    ],
+    "5. Update documentation": [
+      {
+        "executionId": "9dae67ee-5ac0-4735-94a7-49b36cd4a4b1",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796232598478
+      }
+    ]
+  }
+}
