@@ -8,9 +8,9 @@
   "passed": true,
   "cvesFixed": [],
   "behaviorChanges": [],
-  "testedAt": "2026-12-02T10:38:23.170Z",
-  "gitCommit": "73758cc500a72e94641e8c292553731cbded8094",
-  "workingTreeClean": false,
+  "testedAt": "2026-12-02T13:27:59.108Z",
+  "gitCommit": "dc098e8dec5eca277207e40ed9d679fa8a1649ec",
+  "workingTreeClean": true,
   "crew": [
     {
       "agent": "Archaeologist",
