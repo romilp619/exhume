@@ -261,6 +261,38 @@ describe("DeathCertificateDrawer fields", () => {
     );
   });
 
+  it.each([".", "!", "?"])(
+    "adds no second full stop before Latest version when the message ends with %s",
+    (end) => {
+      renderDrawer({
+        packageDeprecated: false,
+        packageDeprecationMessage: null,
+        versionDeprecated: true,
+        versionDeprecationMessage: `Please see the docs for other options${end}`,
+        resolvedVersion: "9.39.4",
+        latestVersion: "10.16.0",
+      });
+      expect(rowValue("Version deprecation")).toHaveTextContent(
+        `9.39.4 is deprecated: Please see the docs for other options${end} Latest version: 10.16.0`,
+      );
+      expect(rowValue("Version deprecation")).not.toHaveTextContent(/[.!?]\.|\.\./);
+    },
+  );
+
+  it("adds a full stop before Latest version when the message has no final punctuation", () => {
+    renderDrawer({
+      packageDeprecated: false,
+      packageDeprecationMessage: null,
+      versionDeprecated: true,
+      versionDeprecationMessage: "use 1.2.0 instead",
+      resolvedVersion: "1.1.0",
+      latestVersion: "2.0.0",
+    });
+    expect(rowValue("Version deprecation")).toHaveTextContent(
+      /^1\.1\.0 is deprecated: use 1\.2\.0 instead\. Latest version: 2\.0\.0$/,
+    );
+  });
+
   it("does not repeat the version message when the whole package is deprecated", () => {
     renderDrawer();
     expect(rowValue("Version deprecation")).toHaveTextContent(/^Deprecated$/);

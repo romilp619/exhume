@@ -112,8 +112,10 @@ function versionDeprecationText(certificate: DeathCertificate): string {
   const version = certificate.resolvedVersion ?? "resolved version";
   const message =
     certificate.versionDeprecationMessage === null ? "" : `: ${certificate.versionDeprecationMessage}`;
+  // npm messages often end with their own full stop, so add one only when it is missing.
+  const separator = /[.!?]\s*$/.test(message) ? " " : ". ";
   const latest =
-    certificate.latestVersion === null ? "" : `. Latest version: ${certificate.latestVersion}`;
+    certificate.latestVersion === null ? "" : `${separator}Latest version: ${certificate.latestVersion}`;
   return `${version} is deprecated${message}${latest}`;
 }
 
