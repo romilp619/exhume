@@ -2,8 +2,10 @@
 
 **Find the dead packages in your dependencies. Resurrect them, with proof.**
 
-- Live demo: TODO (add the deployed URL here)
-- Demo video: TODO (add the video URL here)
+
+
+
+- Demo video: https://youtu.be/9sDmvvTjdRk
 
 ![Exhume scan results, shown as a graveyard](docs/screenshot.png)
 
