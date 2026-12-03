@@ -1,0 +1,210 @@
+# Implementation Plan
+
+- [ ] 1. Write bug condition exploration tests
+  - **Property 1: Bug Condition** - Client gives up before the server, and a failed npm lookup reads as healthy
+  - **CRITICAL**: These tests MUST FAIL on unfixed code. Failure confirms the bugs exist.
+  - **DO NOT attempt to fix the tests or the code when they fail**
+  - **NOTE**: These tests encode the expected behavior. They validate the fix when they pass after implementation.
+  - **GOAL**: Surface counterexamples for `isClientTimeoutBug` and `isUnknownBug` from the design, and confirm the root causes (stale `CLIENT_TIMEOUT_MS`, missing branch in `classify`, fail-open consumers)
+  - **Scoped PBT Approach**: Both bugs are deterministic. Scope each property to the concrete failing cases below (a server that answers at 42 s, and an npm status of `timeout`, `rate_limited` or `error` with no resolved version)
+  - No live network. Part 1 uses `useVirtualClock` from `lib/clients/virtual-clock.fixture.ts`. Part 2 uses injected client bundles that return `{ status: "timeout" | "rate_limited" | "error" }` and the scripted transports the MCP tests already use
+  - Make the files type-check on unfixed code: assert the new verdict as `expect<string>(certificate.verdict).toBe("unknown")`, call `classify` with the fourth argument through a local cast (the `MetadataGap` type does not exist yet), and read `CLIENT_TIMEOUT_MS` through a namespace import (`import * as scanClient`) narrowed to a number, because the constant is not exported yet. Task 3.2 replaces that read with a direct import
+  - Test cases, one file each (file names are the ones in the design):
+    - `components/scan/scan-client.timeout.test.ts`: with `useVirtualClock`, a `fetchImpl` that resolves a valid `ScanResult` after 42 s of virtual time and rejects when its `signal` aborts. `postScan` with no `timeoutMs` must return `ok: true`
+    - `app/api/scan/limits.test.ts`: new `describe` block asserting `CLIENT_TIMEOUT_MS >= routeMaxDurationSeconds() * 1000`
+    - `lib/scan.unknown.test.ts`: `runScan` with a bundle whose npm calls return `timeout`, then `rate_limited`, then `error`. Expect verdict `unknown` and a reason that contains "npm registry" and the cause
+    - `lib/scan.unknown.test.ts`: a never-settling npm request and a short deadline. Expect `unknown`
+    - `mcp/graveyard-mcp/src/tools/scan-manifest.test.ts` and `death-certificate.test.ts`: scripted transport with a failing registry. Expect `verdict` and `graveState` `unknown`, and `summary.unknown === 1`
+    - `components/graveyard/Grave.test.tsx`: a certificate with verdict `unknown`. Expect the label "Unknown - data unavailable" and no undisturbed-ground visual
+    - `lib/parsers/scan-result.test.ts`: a response with `verdict: "mystery"` is rejected by `isScanResult` (the import fails on unfixed code, which is also a failure of the expected kind)
+    - `lib/scoring/classify.unknown.test.ts`: `classify` with `archived` known true and a gap returns `dead` (edge case: it may fail on unfixed code only because the fourth argument does not exist, and it must pass after the fix)
+  - Run each file on UNFIXED code with `vitest --run <file>`
+  - **EXPECTED OUTCOME**: Every case except possibly the edge case FAILS: `postScan` returns "The scan took too long" for the 42 s response, `CLIENT_TIMEOUT_MS` is 30 000 against 60 000, `classify` returns `healthy` with "No abandonment signals" while `sources.npm` is `timeout`, the MCP tools return `healthy`, the grave renders healthy ground with an undefined label, and `mystery` is accepted
+  - Document the counterexamples found. If the certificate keeps a non-`healthy` verdict on unfixed code, the cache or `fetchJson` is converting the failure before `buildCertificate`, and the root cause in the design must be re-evaluated before any fix
+  - Mark the task complete when the tests are written, run, and the failures are documented
+  - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 2.1, 2.2, 2.6, 2.8_
+
+- [ ] 2. Write preservation property tests (BEFORE implementing the fix)
+  - **Property 2: Preservation** - Fetched metadata and client outcomes outside the bug conditions are unchanged
+  - **IMPORTANT**: Follow observation-first methodology
+  - Observe on UNFIXED code: `classify` results for signals with and without known evidence; certificates for npm `ok` and `not_found` and for a resolved version; `postScan` outcomes and messages for network error, 4xx, 5xx, 429, malformed JSON and a caller `timeoutMs`; `collectDataGaps` and `describeDataGap` output for a timed-out dependency
+  - Before changing any code, commit a frozen copy of the current `classify` as `lib/scoring/classify.legacy.fixture.ts`. It is test-only and no production file imports it
+  - Write `lib/scoring/classify.legacy.prop.test.ts` (fast-check, `arbRiskSignals` from `lib/scoring/risk-signals.arbitraries.ts`): for arbitrary signals, integer score 0 to 100 (edges 0, 29, 30, 69, 70, 100 weighted in) and `latestVersion` (string, `null`, absent), `classify` deep-equals the legacy copy. On unfixed code the two are the same function, so this passes trivially. After the fix, the gap argument is generated as absent, `null`, or non-null restricted to inputs whose legacy verdict is not `healthy`. Write the gap generation now behind a helper that returns only absent or `null` until task 3.5
+  - Write `lib/scan.unknown.prop.test.ts` preservation part: `runScan` over injected bundles with npm `ok` (arbitrary versions, dates, deprecation, maintainers, with and without a matching version) and `not_found`; certificates, summary and data gaps are deep-equal to the same pipeline with the gap forced to `null` after the fix, and equal to the recorded outputs on unfixed code. Keep this fully offline
+  - Write `components/scan/scan-client.timeout.prop.test.ts` preservation part: for a server that answers within 30 s of virtual time, or fails by network error, HTTP status (404, 429, 500), malformed body, or with a caller `timeoutMs`, `postScan` returns the outcome and message recorded from unfixed code
+  - Add `lib/scan.unknown.test.ts` data-gap cases: `collectDataGaps` and `describeDataGap` output for a timed-out dependency is identical before and after
+  - Do not touch `lib/scan.packument-preservation.prop.test.ts` or its recorded fixture yet. They pass on unfixed code, and task 3.12 updates the four scenarios that are bug inputs
+  - Run `vitest --run` on the new preservation files and on the whole existing suite on UNFIXED code, and note any test that already fails, so later failures are not blamed on the fix
+  - **EXPECTED OUTCOME**: All preservation tests PASS on unfixed code
+  - Mark the task complete when the tests are written, run, and passing on unfixed code
+  - _Requirements: 3.1, 3.2, 3.3, 3.5, 3.7, 3.8, 3.9_
+
+- [ ] 3. Fix for the 30 s client timeout and the failed-npm-lookup healthy verdict
+
+  - [ ] 3.1 Set the client timeout to 60 s
+    - In `components/scan/scan-client.ts`, change to `export const CLIENT_TIMEOUT_MS = 60_000;`
+    - Replace the stale comment ("The server's own deadline is 10 s") with the reason: the browser waits as long as the scan route may take, so it never gives up before the server does
+    - Change the `PostScanOptions.timeoutMs` doc comment from "default 30 s" to "default `CLIENT_TIMEOUT_MS`"
+    - Keep the `timeoutMs` option, the `AbortSignal.timeout` call and every message in `CLIENT_MESSAGES` unchanged
+    - _Bug_Condition: isClientTimeoutBug(input) where 30_000 < input.serverRespondsAtMs <= ROUTE_MAX_DURATION_MS_
+    - _Expected_Behavior: postScan returns { ok: true, result } for a valid response; still bounded at 60 s_
+    - _Preservation: postScan outcomes and messages for network errors, non-2xx, malformed bodies, caller timeoutMs_
+    - _Requirements: 1.1, 2.1, 3.8_
+
+  - [ ] 3.2 Tie the client timeout to the server limits in `app/api/scan/limits.test.ts`
+    - Import `CLIENT_TIMEOUT_MS` from `@/components/scan/scan-client` and replace the namespace-import read added in task 1
+    - Add `describe("Property 1: the client waits as long as the server may take")` with three checks: `CLIENT_TIMEOUT_MS >= routeMaxDurationSeconds() * 1000`, `CLIENT_TIMEOUT_MS >= SCAN_DEADLINE_MS + 2 * REQUEST_TIMEOUT_MS + 5_000`, and `CLIENT_TIMEOUT_MS === 60_000`
+    - Add `clientTimeoutMs: 60_000` to the existing "pins the chosen values" object
+    - The steering-table check for `CLIENT_TIMEOUT_MS` is added in task 3.13 together with the `tech.md` row
+    - _Requirements: 2.1_
+
+  - [ ] 3.3 Extend the client timeout tests
+    - In `components/scan/scan-client.timeout.test.ts` (from task 1): a 42 s answer returns `ok`; a 61 s answer returns `CLIENT_MESSAGES.timeout`; `AbortSignal.timeout` is called with 60 000; a caller `timeoutMs` still wins
+    - In `components/scan/scan-client.timeout.prop.test.ts`: generate a server delay from 0 to 70 000 ms and a valid body; with the virtual clock `postScan` returns `ok: true` when the delay is below 60 000 ms and the timeout message when above, never stays pending past `CLIENT_TIMEOUT_MS`, and a generated caller `timeoutMs` overrides the default
+    - _Requirements: 2.1, 2.10, 3.8_
+
+  - [ ] 3.4 Add the `unknown` verdict to the types and make every consumer exhaustive
+    - `lib/types.ts`: `Verdict = "dead" | "at-risk" | "unknown" | "healthy"`; `VERDICT_RANK` with `healthy: 0, unknown: 1, "at-risk": 2, dead: 3` and the comment "healthy < unknown < at-risk < dead"; add `VERDICTS` (`["dead", "at-risk", "unknown", "healthy"]`) and `isVerdict(value: unknown): value is Verdict`; add `unknown: number` to `SummaryTotals` between `atRisk` and `healthy`; document on `DeathCertificate.verdict` and `verdictReason` that `unknown` means the npm lookup failed and `deadScore` is then a lower bound from the known signals, not a health score
+    - `lib/revived/types.ts`: `GraveState = "dead" | "at-risk" | "unknown" | "healthy" | "revived"`
+    - `lib/summary.ts`: `buildSummary` counts with a `Record<Verdict, number>` and `counts[certificate.verdict] += 1`, with no `else`, and returns `unknown: counts.unknown`. `sortCertificates` follows `VERDICT_RANK` and needs no other change
+    - `lib/revived/registry.ts`: `resolveGraveState` returns `revived` only for `dead` or `at-risk` with a non-null match, otherwise the verdict. Update the doc comment that says "not healthy"
+    - `lib/revived/summary.ts`: `buildGraveSummary` counts with a `Record<GraveState, number>` instead of the `if/else` chain and returns `{ ...base, dead, atRisk, unknown, healthy, revived }`
+    - `lib/revived/revived.arbitraries.ts`: `arbVerdict` gains `"unknown"`; leave the rest of `arbDeathCertificate` as it is
+    - `components/graveyard/Grave.tsx` and `components/graveyard/drawer-format.ts`: add the final `unknown` entries to every `Record<Verdict, ...>` the compiler flags (`VERDICT_LABEL` in both files, `VERDICT_STYLE`, `BADGE_STYLE`) with the values in the design ("Unknown - data unavailable", `border-dashed border-zinc-500 bg-zinc-900/70 text-zinc-100`, `bg-zinc-300 text-zinc-900`). The `Visual` switch and `UnknownGrave` follow in task 3.10
+    - Run `npx tsc --noEmit` and fix each error the widened unions report, except the ones in test files that task 3.12 updates
+    - Add `lib/types.test.ts` assertions that `VERDICTS` and the keys of `VERDICT_RANK` are the same set and that `isVerdict` accepts exactly those four strings
+    - _Bug_Condition: isUnknownBug(input) (type-level groundwork)_
+    - _Preservation: dead and at-risk still resolve to revived on a match; every existing verdict keeps its relative order_
+    - _Requirements: 2.4, 2.5, 3.4_
+
+  - [ ] 3.5 Classify a failed npm lookup as `unknown` in `lib/scoring/classify.ts`
+    - Add and export `type MetadataGap = { cause: "timeout" | "rate_limited" | "error" }` and `metadataGapOf(npm: SourceStatus, resolvedVersion: string | null): MetadataGap | null`. It returns `null` when `resolvedVersion` is non-null, a gap for `timeout`, `rate_limited` and `error`, and `null` for `ok`, `not_found` and `not_applicable`. It never throws
+    - Change the signature to `classify(signals, score, latestVersion?, gap?: MetadataGap | null)`. Three-argument callers compile and behave as before
+    - Leave every existing branch untouched. Replace only the final healthy return: with a non-null `gap` return `{ verdict: "unknown", reason: unknownReason(gap.cause) }`, otherwise the existing `{ verdict: "healthy", reason: "No abandonment signals" }`
+    - `unknownReason(cause)` returns one of three fixed sentences: "npm registry metadata is unavailable because <the request timed out | the registry rate limit was reached | the request failed>, so this dependency could not be assessed"
+    - Update the file header comment: precedence is dead, then at-risk, then unknown, then healthy
+    - `lib/scoring/classify.unknown.test.ts`: the three reason sentences; `metadataGapOf` for every `SourceStatus` with a null and a non-null `resolvedVersion`; archived with a gap gives `dead`; a score of 30 or more with a gap gives `at-risk`; clean OSV and GitHub data with a gap gives `unknown`; `ok` and `not_found` give no gap
+    - `lib/scoring/classify.unknown.prop.test.ts` (Design Properties 3, 4, 5, and the precise-predicate property):
+      - Totality: for arbitrary `RiskSignals`, integer score 0 to 100, `latestVersion` and gap (`null`, absent, or one of three causes), `classify` does not throw, returns a verdict from the closed four-element set and a non-empty reason
+      - Never healthy: with a non-null gap the verdict is not `healthy`, and the verdict is `unknown` if and only if the legacy verdict (from `classify.legacy.fixture.ts`) is `healthy`; otherwise the result equals the legacy result (known evidence wins)
+      - `metadataGapOf` is non-null if and only if the status is one of the three failure statuses and the version is `null`
+    - Switch the gap generation in `lib/scoring/classify.legacy.prop.test.ts` to the full form described in task 2
+    - _Bug_Condition: isUnknownBug(input)_
+    - _Expected_Behavior: verdict "unknown" with a reason that names the npm registry and the cause; never "healthy"; known evidence outranks missing data_
+    - _Preservation: every existing branch of classify is unchanged_
+    - _Requirements: 1.2, 2.2, 2.3, 2.10, 3.1, 3.2, 3.3_
+
+  - [ ] 3.6 Wire the gap into `buildCertificate` in `lib/scan.ts`
+    - Compute `const gap = metadataGapOf(npm.status, state.resolvedVersion);` and pass it as the fourth argument to `classify`
+    - Change nothing else: `collectDependency` keeps recording `osv` and `github` as `timeout` or `error` after an npm failure, so source statuses, Data_Gaps and notices stay as they are
+    - Complete `lib/scan.unknown.test.ts`: the examples in "Bug Details" through `runScan` (timeout, rate limit, request error, deadline with npm pending), a dependency listed twice, a dev and a runtime specifier, downloads `ok` with npm failed, `sources` and `unknownSignals` kept on the certificate, and a Grave_State of `unknown` through `resolveGraveState(matchRevival(...))`
+    - Complete `lib/scan.unknown.prop.test.ts` (Design Property 4 at certificate level): npm drawn from `timeout`, `rate_limited`, `error` with arbitrary OSV, GitHub and downloads results over an injected bundle; the verdict is never `healthy`, and through `resolveGraveState` the Grave_State is never `healthy`
+    - Add `app/api/scan/handler.unknown.test.ts`: the Scan_Handler with a transport that makes the registry fail for one dependency returns HTTP 200, that certificate has verdict `unknown`, `summary.unknown` is 1, and the parsed body passes `isScanResult` (this assertion is enabled in task 3.8)
+    - _Bug_Condition: isUnknownBug(input)_
+    - _Expected_Behavior: certificate.verdict = "unknown", sources and Data_Gaps unchanged_
+    - _Preservation: certificates for npm ok, not_found or a resolved version are deep-equal to before_
+    - _Requirements: 1.2, 2.2, 2.3, 2.4, 2.5, 3.1, 3.7_
+
+  - [ ] 3.7 Test the summary, sort order and Grave_State resolver for `unknown`
+    - `lib/summary.test.ts`: `unknown` is counted apart from the other verdicts and `sortCertificates` orders dead, at-risk, unknown, healthy
+    - `lib/summary.prop.test.ts` and `lib/revived/summary.prop.test.ts` (Design Property 6): with `unknown` in the verdict arbitrary, each certificate lands in exactly one count, `summary.unknown` equals the number of unknown certificates, `buildSummary` counts plus `unscanned` equal `totalDependencies`, `buildGraveSummary` counts plus `unscanned` equal `totalDependencies`, and `sortCertificates` is a permutation ordered by the new rank
+    - `lib/revived/registry.test.ts` and `lib/revived/grave-state.prop.test.ts` (Design Property 5): `resolveGraveState("unknown", entry)` is `unknown` even with a match; for any verdict and any entry or `null` it returns `revived` if and only if the verdict is `dead` or `at-risk` and the entry is not `null`; the function is total
+    - `lib/revived/summary.test.ts`: an `unknown` certificate with a registry match is counted as `unknown`, not `revived`
+    - _Requirements: 2.4, 2.5, 2.10, 3.4_
+
+  - [ ] 3.8 Add the strict client parser `isScanResult` and use it in `scan-client`
+    - Create `lib/parsers/scan-result.ts` (pure, no I/O, named export) with `isScanResult(value: unknown): value is ScanResult`. It never throws. It checks: a plain-object root with string `scanTime` and arrays `certificates`, `unscanned`, `rejected`, `dataGaps` and an object `summary` (counts inside `summary` are not required); each certificate with string `name`, a `verdict` for which `isVerdict` is true, finite number `deadScore`, string `verdictReason`, string arrays `scoreReasons`, `unknownSignals`, `kinds`, an object `specifiers`, `vulnerabilities` entries with string `id`, string `summary`, a known `severity` and a string or `null` `fixedVersion`, nullable strings and numbers for the date, version and count fields, and a `sources` object whose four values are valid `SourceStatus` strings; each unscanned entry with `name`, `kinds`, `reason`; each data gap with a valid `source`, a valid `cause` and a numeric `affectedCount`
+    - In `components/scan/scan-client.ts` replace `looksLikeScanResult` with `isScanResult`. A response that fails it returns `CLIENT_MESSAGES.badResponse` as before
+    - `lib/parsers/scan-result.test.ts`: the haunted-example result round-trips through `JSON.stringify` and is accepted; an `unknown` certificate is accepted; one rejection case per checked field, including `verdict: "mystery"`
+    - `lib/parsers/scan-result.prop.test.ts` (Design Property 7): valid results from `arbDeathCertificate` with all four verdicts, wrapped in a `ScanResult`, are accepted after a JSON round trip; replacing one verdict with a string outside the set is rejected; `fc.anything()` and `fc.jsonValue()` never throw and return a boolean
+    - Enable the `isScanResult` assertion in `app/api/scan/handler.unknown.test.ts`
+    - _Bug_Condition: input.verdict is outside the known verdict set, or is unknown and the client has no branch for it_
+    - _Expected_Behavior: isScanResult accepts unknown and rejects an unrecognized verdict, giving { ok: false, message: badResponse }_
+    - _Preservation: postScan messages for malformed bodies and non-2xx responses_
+    - _Requirements: 1.5, 2.6, 3.8_
+
+  - [ ] 3.9 Add `unknownReasons` and the Summary_Bar count
+    - `components/graveyard/drawer-format.ts`: add the pure helper `unknownReasons(certificate): string[]`. First item is `certificate.verdictReason`. When the OSV and GitHub sources are not `ok`, a second item reads "Vulnerability, archive and maintenance checks depend on the npm result, so they could not run". The `scoreReasons` follow, so partial signals that did arrive stay visible
+    - `components/graveyard/SummaryBar.tsx`: add `<Stat label="Unknown (data unavailable)" value={String(summary.unknown)} />` after "At risk", rendered only when `summary.unknown > 0`, as a separate `dt`/`dd` pair that is not folded into any other count
+    - `components/graveyard/SummaryBar.test.tsx` (new): the Unknown stat appears only when the count is above 0 and holds the right number; the other stats are unchanged
+    - Unit tests for `unknownReasons` (with and without OSV and GitHub failing, with score reasons)
+    - _Requirements: 1.4, 2.4, 2.7_
+
+  - [ ] 3.10 Render the grey grave, its label and the drawer
+    - Create `components/graveyard/UnknownGrave.tsx`: a decorative 64 by 64 SVG, a flat grey mound with a dashed outline and a question mark, `aria-hidden="true"`, `focusable="false"`, the same default size class as the other graves, zinc greys only
+    - `components/graveyard/Grave.tsx`: re-export the label map with `export { VERDICT_LABEL } from "./drawer-format";` and import it for local use, so the grave, the accessible name and the drawer share one string; make `Visual` an exhaustive `switch` over `Verdict` with a final `never` check that returns `<UnknownGrave />` for `unknown`; for `unknown` show and describe by `certificate.verdictReason`, show "Dead score unavailable" instead of "Dead score: 0", omit the "Incomplete data" chip, keep the accessible name `${name}, ${label}` and set `data-verdict="unknown"`. Leave the `revived` branch untouched
+    - `components/graveyard/DeathCertificateDrawer.tsx`: show `VERDICT_LABEL[certificate.verdict]` on the verdict line, "Dead score unavailable" for `unknown`, and for `unknown` title the section "Why unknown" and list `unknownReasons(certificate)`. Other verdicts are unchanged
+    - `components/graveyard/Graveyard.tsx` needs no logic change; confirm it picks the new state up through the shared functions
+    - Tests: `components/graveyard/Grave.test.tsx` (label, accessible name "next, Unknown - data unavailable", reason, "Dead score unavailable", `data-verdict="unknown"`, no "Incomplete data" chip, the grey visual present and `aria-hidden`, dashed border class so state is not conveyed by color alone); `components/graveyard/Grave.unknown.prop.test.tsx` (Design Property 8, small `numRuns`: for each of the four verdicts the accessible name ends with that verdict's label, the label and a reason are on screen, and "Healthy" appears only for `healthy`); `components/graveyard/DeathCertificateDrawer.test.tsx` ("Verdict: Unknown - data unavailable", the "Why unknown" heading and list); `components/graveyard/Graveyard.timeout.test.tsx` (the grave of the timed-out `next` reads "Unknown - data unavailable" and is listed before a healthy grave); a revived-interaction case in `components/graveyard/Graveyard.haunted-revived.test.tsx` (a scan of `ip@2.0.1` with the registry request failing, against the real generated registry, shows `unknown` and no Resurrection badge; with the request succeeding it still shows `revived`)
+    - `app/page.test.tsx`: a mocked `fetch` returns a result that contains an unknown certificate and the page shows the grey grave, "Unknown - data unavailable", the Unknown count in the Summary_Bar, and opens the drawer with "Why unknown"; a second case returns a response with an unrecognized verdict and shows the "unexpected response" message with no graveyard
+    - Check the text and badge color pairs against 4.5:1 (zinc-300 on zinc-900 and zinc-100 on the zinc-900 background are above 10:1)
+    - _Bug_Condition: certificate.verdict = "unknown" rendered through a fall-through to healthy_
+    - _Expected_Behavior: grey grave, plain-text label "Unknown - data unavailable", reason list, separate Unknown count_
+    - _Preservation: dead, at-risk, healthy and revived graves render as before_
+    - _Requirements: 1.3, 1.4, 1.5, 2.7, 3.4_
+
+  - [ ] 3.11 Update MCP `scan_manifest` and `death_certificate`
+    - `mcp/graveyard-mcp/src/tools/scan-manifest.ts`: `SCAN_MANIFEST_DESCRIPTION` gains one sentence saying a dependency whose npm lookup failed is reported as `unknown`, never `healthy`. `CompactCertificate` and `toCompact` need no code change, and `summary` gains `unknown` through `buildGraveSummary`
+    - `mcp/graveyard-mcp/src/tools/death-certificate.ts`: `DEATH_CERTIFICATE_DESCRIPTION` states that `verdict` and `graveState` can be `unknown` when the npm lookup failed and that `deadScore` is then not a health score
+    - `mcp/graveyard-mcp/src/tools/scan-manifest.test.ts` and `death-certificate.test.ts`: the cases from task 1 now pass (`verdict` and `graveState` `unknown`, `summary.unknown === 1`, a notice for the npm gap), and the description mentions `unknown`
+    - `mcp/graveyard-mcp/src/server.test.ts`: through the in-memory transport, `scan_manifest` and `death_certificate` against a failing scripted registry return the `unknown` verdict and Grave_State
+    - `app/api/scan/mcp-parity.test.ts` (Design Property 9): add a dependency whose registry request fails to the scripted fixture. The web handler and `scan_manifest` return the same verdict, Dead_Score and reasons per dependency, the MCP `graveState` is `unknown`, and `summary.unknown` is 1
+    - _Bug_Condition: isUnknownBug(input) as seen by the MCP tools_
+    - _Expected_Behavior: verdict and graveState "unknown", summary.unknown counted_
+    - _Preservation: web route and graveyard-mcp return identical verdicts for the same manifest_
+    - _Requirements: 1.4, 2.8, 3.6_
+
+  - [ ] 3.12 Update the existing tests that assert the old healthy-with-no-data behavior or the three-verdict sets
+    - Tests that pin the old behavior (a failed npm lookup counted as `healthy`):
+      - `lib/scan.packument-preservation.prop.test.ts` with its fixture `lib/__fixtures__/packument-preservation.recorded.json`: the scenarios `npm-429` (`rate_limited`), `npm-500`, `npm-malformed-json` and `npm-network-error` (all `error`) are recorded as `healthy` with "No abandonment signals" and must become `unknown` with the reason sentence for their cause. Edit those four entries by hand (they are no longer observations of unfixed code), change the header comment of the test file to say so and why, and leave the `npm-404` entry as `healthy`. The inline snapshot of the fixed mixed manifest gains `"unknown": 0` in its summary. Request counts and data gaps do not change
+      - `lib/scan.test.ts` (the mixed-failure case around line 834, with `npm-timeout` and `npm-down`): the partition becomes `dead + atRisk + unknown + healthy = 7` and the two npm-failure certificates are asserted as `unknown`
+      - `lib/scan.smoke.test.ts` (around line 134): the partition becomes `dead + atRisk + unknown + healthy = 4`, with `unknown` equal to 0
+      - `lib/scan.packument-timeout.test.ts` case 5 (60 s packument): add an assertion that the verdict is `unknown`, keeping the "no data-backed healthy verdict" check
+    - Tests that pin the old three-verdict sets (listed in the design):
+      - `lib/types.test.ts`: `VERDICT_RANK` becomes `{ healthy: 0, unknown: 1, "at-risk": 2, dead: 3 }` and the title reads healthy < unknown < at-risk < dead
+      - `lib/scoring/classify.prop.test.ts`: the closed set of verdicts and the reason patterns (`REASON_PATTERNS`) gain `unknown`; the existing three-argument properties stay as they are
+      - `lib/summary.prop.test.ts`: the local `arbVerdict` gains `unknown`, and the "three verdict counts sum" and partition assertions include `summary.unknown`
+      - `lib/summary.test.ts`: the `SummaryTotals` literals gain `unknown: 0`
+      - `lib/revived/grave-state.prop.test.ts`: Property 29 changes from "verdict is not healthy" to "verdict is dead or at-risk" (comment, title and `expectRevived`), and Property 30 adds `unknown` to the closed set of Grave_States
+      - `lib/revived/summary.prop.test.ts` and `lib/revived/summary.test.ts`: the `expected` tally, the sum assertion and the literals gain `unknown`
+      - `mcp/graveyard-mcp/src/tools/scan-summary.prop.test.ts`: the partition adds `summary.unknown`, and the title reads `dead + atRisk + unknown + healthy + revived + unscanned`
+      - `mcp/graveyard-mcp/src/tools/scan-manifest.prop.test.ts` and `mcp/graveyard-mcp/src/server.test.ts`: the summary fixtures and the `summary` type gain `unknown`, and the partition in `server.test.ts` (around line 245) adds `s.unknown`
+      - `components/graveyard/Grave.test.tsx`: `VERDICT_LABEL` equality becomes `{ dead: "Dead", "at-risk": "At risk", unknown: "Unknown - data unavailable", healthy: "Healthy" }`
+      - `components/graveyard/DeathCertificateDrawer.test.tsx`: the `it.each<GraveState>` tables (around lines 594 and 610) gain `unknown`
+      - `components/graveyard/Graveyard.haunted-revived.test.tsx`: the local `VERDICT_LABEL` record gains `unknown`, and the summary literal (around line 243) gains `unknown: 0`
+      - `components/graveyard/Graveyard.test.tsx`: `makeResult` computes `unknown` in the summary, and the sort-order test ("lists dead, then at-risk, then healthy") gains an unknown grave between at-risk and healthy
+      - `components/scan/ScanForm.test.tsx` and `app/page.test.tsx`: summary fixtures and `makeResult` gain `unknown`
+      - `components/graveyard/RevivedGrave.test.tsx` (the `it.each(["dead", "at-risk", "healthy"])` no-badge case): add `unknown`
+    - Run `vitest --run` once and `npx tsc --noEmit`. Fix any further failure that traces to the old three-verdict sets or to a failed npm lookup counted as healthy, and add that file to this list with the reason. A failure with any other cause is a regression and must be investigated, not edited away
+    - Leave unchanged on purpose: `lib/scan.haunted.test.ts` (no npm failures, expectations stay), `app/api/scan/mcp-parity.test.ts` existing expectations, `mcp/graveyard-mcp/src/tools/scan-manifest.test.ts` line ~171 (a hand-built healthy certificate, not a classifier result), and `lib/revived/registry.test.ts` existing cases
+    - _Requirements: 2.10, 3.1, 3.9_
+
+  - [ ] 3.13 Update the steering documents, the MCP README and add the documentation drift test
+    - `.kiro/steering/product.md`: add a Theme table row after "At risk": `| Unknown | Grey grave | Not assessed: the npm registry lookup failed, so no verdict can be given. Never shown as healthy |`; add one line under the table that the plain-text label for the unknown state is "Unknown - data unavailable"; add the product principle "Never show a safe verdict that no data supports. A dependency that could not be checked is shown as unknown, with the reason."
+    - `.kiro/steering/tech.md`: add the limits table row `| Client scan timeout | 60 s | `CLIENT_TIMEOUT_MS` in `components/scan/scan-client.ts` | The browser waits as long as the scan route may take, so it never gives up before the server does. |`. It must not contain any other marker used by `limits.test.ts` (`PACKUMENT_TIMEOUT_MS`, `REQUEST_TIMEOUT_MS`, `SCAN_DEADLINE_MS`, `PACKUMENT_CONCURRENCY`, `DEFAULT_CONCURRENCY`, `app/api/scan/route.ts`) and no `|` inside a cell. Extend the paragraph after the table: the test also checks that `CLIENT_TIMEOUT_MS` is at least the route `maxDuration` and at least the scan deadline plus two 5 s calls plus 5 s. In rule 2 "Error state" add that a failed lookup is never classified as healthy: classification returns `unknown` and the UI says so
+    - `app/api/scan/limits.test.ts`: add `["CLIENT_TIMEOUT_MS", "60 s"]` to the steering-table `it.each`
+    - `mcp/graveyard-mcp/README.md`: add `"unknown": 0` to the `scan_manifest` example `summary` between `atRisk` and `healthy`; list the five `graveState` values; change the partition to `dead + atRisk + unknown + healthy + revived + unscanned`; add an "Unknown verdict" subsection after the `scan_manifest` description (when it applies, that known evidence still wins, that it is never `revived`, that `deadScore` is a lower bound, and a three-line example certificate); in the GitHub token section extend the sentence about unknown signals so it also says a dependency with no npm data is reported as `unknown` and not `healthy`. The "Host tool timeout" bullet needs no change
+    - `lib/unknown-docs.test.ts`: `product.md` contains the Unknown row and the exact label, `tech.md` contains the client timeout row, and the MCP README lists `unknown` among the `graveState` values
+    - _Requirements: 2.1, 2.9_
+
+  - [ ] 3.14 Verify the bug condition exploration tests now pass
+    - **Property 1: Expected Behavior** - Client waits as long as the server may take, and a failed npm lookup is `unknown`
+    - **IMPORTANT**: Re-run the SAME tests from task 1. Do NOT write new tests
+    - The tests from task 1 encode the expected behavior. When they pass, the expected behavior is satisfied
+    - Run every file listed in task 1 with `vitest --run <file>`
+    - **EXPECTED OUTCOME**: All tests PASS (confirms both bugs are fixed)
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8_
+
+  - [ ] 3.15 Verify the preservation tests still pass
+    - **Property 2: Preservation** - Fetched metadata and client outcomes outside the bug conditions are unchanged
+    - **IMPORTANT**: Re-run the SAME tests from task 2. Do NOT write new tests
+    - Run `lib/scoring/classify.legacy.prop.test.ts`, `lib/scan.unknown.prop.test.ts` (preservation part), `components/scan/scan-client.timeout.prop.test.ts` (preservation part) and the data-gap cases in `lib/scan.unknown.test.ts`
+    - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
+    - Confirm that the only existing tests changed since the baseline of task 2 are the ones listed in task 3.12
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
+
+- [ ] 4. Checkpoint - Ensure all tests pass
+  - Run `vitest --run` at the repository root and confirm every test passes, including the workspace tests under `mcp/graveyard-mcp`
+  - Run `npx tsc --noEmit` at the repository root and `npx tsc --noEmit -p mcp/graveyard-mcp/tsconfig.json`, and confirm there are no errors
+  - Confirm no test used a live network, and that no new code under `lib/` imports from `app/`, `components/` or React
+  - Ensure all tests pass, ask the user if questions arise.
