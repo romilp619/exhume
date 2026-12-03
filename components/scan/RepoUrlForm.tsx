@@ -1,8 +1,10 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type Ref } from "react";
 
 export type RepoUrlFormProps = {
+  /** Ref to the text input, so a parent can move focus to it. */
+  inputRef?: Ref<HTMLInputElement>;
   /** Called with the URL exactly as typed (not trimmed). Validation happens on the server. */
   onSubmit: (repoUrl: string) => void;
   /** True while a scan is running; disables the submit button. */
@@ -10,7 +12,7 @@ export type RepoUrlFormProps = {
 };
 
 /** Text field for a public GitHub repository URL. The typed value is kept across failed scans. */
-export function RepoUrlForm({ onSubmit, disabled = false }: RepoUrlFormProps) {
+export function RepoUrlForm({ onSubmit, disabled = false, inputRef }: RepoUrlFormProps) {
   const inputId = useId();
   const hintId = useId();
   const [value, setValue] = useState("");
@@ -33,6 +35,7 @@ export function RepoUrlForm({ onSubmit, disabled = false }: RepoUrlFormProps) {
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">
         <input
+          ref={inputRef}
           id={inputId}
           name="repoUrl"
           type="text"

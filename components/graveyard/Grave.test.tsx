@@ -320,23 +320,19 @@ describe("Grave visuals per state (moonlit graveyard)", () => {
   });
 
   describe("dead headstone", () => {
-    it("is engraved with RIP and the package name", () => {
+    it("is engraved with RIP only and shows the package name as text beside it", () => {
       render(<Grave certificate={certificateFor("dead", "left-pad")} onSelect={() => {}} />);
-      const texts = visualTexts(screen.getByRole("button"));
-      expect(texts).toContain("RIP");
-      expect(texts).toContain("left-pad");
+      const button = screen.getByRole("button");
+      expect(visualTexts(button)).toEqual(["RIP"]);
+      expect(screen.getByText("left-pad")).toBeVisible();
+      expect(button).toHaveAccessibleName("left-pad, Dead");
     });
 
-    it("shortens a long name on the engraving and keeps the full name as text", () => {
+    it("does not engrave a long name on the headstone and keeps the full name as text", () => {
       const name = "a-very-long-package-name-that-cannot-fit";
       render(<Grave certificate={certificateFor("dead", name)} onSelect={() => {}} />);
       const button = screen.getByRole("button");
-      const texts = visualTexts(button);
-      const engraved = texts.find((text) => text !== "RIP");
-      expect(engraved).toBeDefined();
-      expect(engraved).toContain("…");
-      expect(engraved).not.toBe(name);
-      expect(name.startsWith((engraved ?? "").replace("…", ""))).toBe(true);
+      expect(visualTexts(button)).toEqual(["RIP"]);
       expect(screen.getByText(name)).toBeVisible();
       expect(button).toHaveAccessibleName(`${name}, Dead`);
     });

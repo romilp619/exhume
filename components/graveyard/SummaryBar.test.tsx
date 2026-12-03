@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import type { GraveSummaryTotals } from "@/lib/revived/summary";
-import { SummaryBar } from "./SummaryBar";
+import { SummaryBar, VULNERABILITY_MINIMUM_NOTE } from "./SummaryBar";
 
 afterEach(() => {
   cleanup();
@@ -51,7 +51,38 @@ describe("SummaryBar", () => {
     expect(valueOf("Dead")).toBe("2");
     expect(valueOf("At risk")).toBe("3");
     expect(valueOf("Revived")).toBe("1");
-    expect(valueOf("Vulnerabilities")).toBe("5 vulnerabilities");
+    expect(valueOf("Vulnerabilities")).toBe("5");
+  });
+
+  it("shows the vulnerability total as a bare number, like the other stats", () => {
+    const { container } = render(
+      <SummaryBar summary={makeSummary({ vulnerabilityTotal: 38 })} />,
+    );
+    expect(valueOf("Vulnerabilities")).toBe("38");
+    const value = screen.getByText("Vulnerabilities").nextElementSibling;
+    expect(value?.classList.contains("whitespace-nowrap")).toBe(true);
+    expect(container.querySelectorAll("dd")).toHaveLength(5);
+  });
+
+  it("shows 1 and 0 as bare numbers", () => {
+    const { rerender } = render(<SummaryBar summary={makeSummary({ vulnerabilityTotal: 1 })} />);
+    expect(valueOf("Vulnerabilities")).toBe("1");
+    rerender(<SummaryBar summary={makeSummary({ vulnerabilityTotal: 0 })} />);
+    expect(valueOf("Vulnerabilities")).toBe("0");
+  });
+
+  it("marks a minimum total with a plus sign and a plain-text note (Req 16.5)", () => {
+    const { container } = render(
+      <SummaryBar summary={makeSummary({ vulnerabilityTotal: 3, vulnerabilityTotalIsMinimum: true })} />,
+    );
+    expect(valueOf("Vulnerabilities")).toBe("3+");
+    expect(screen.getByText(VULNERABILITY_MINIMUM_NOTE)).toBeVisible();
+    expect(container.querySelectorAll("dd")).toHaveLength(6);
+  });
+
+  it("shows no minimum note for an exact total", () => {
+    render(<SummaryBar summary={makeSummary({ vulnerabilityTotal: 3 })} />);
+    expect(screen.queryByText(VULNERABILITY_MINIMUM_NOTE)).toBeNull();
   });
 
   it("keeps the Unscanned stat conditional on its own count", () => {

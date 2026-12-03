@@ -65,6 +65,12 @@ function makeResult(certificates: DeathCertificate[]): ScanResult {
 const RESULT_A = makeResult([makeCertificate("left-pad", "dead"), makeCertificate("lodash", "at-risk")]);
 const RESULT_B = makeResult([makeCertificate("react", "healthy")]);
 
+/** The haunted example button inside the scan form (the hero has one with the same name). */
+function formExample(): HTMLElement {
+  const form = screen.getByRole("heading", { level: 2, name: "Dig up your dependencies" }).closest("section");
+  return within(form as HTMLElement).getByRole("button", { name: "Try a haunted example" });
+}
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -88,7 +94,7 @@ describe("Page", () => {
     render(<Page />);
     expect(screen.getByRole("heading", { level: 1, name: "Exhume" })).toBeInTheDocument();
     expect(screen.getByLabelText("GitHub repository URL")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try a haunted example" })).toBeInTheDocument();
+    expect(formExample()).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Your graveyard" })).not.toBeInTheDocument();
   });
 
@@ -98,7 +104,7 @@ describe("Page", () => {
     const hrefBefore = window.location.href;
     render(<Page />);
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
 
     expect(await screen.findByRole("heading", { name: "Your graveyard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "left-pad, Dead" })).toBeInTheDocument();
@@ -154,7 +160,7 @@ describe("Page", () => {
     );
     render(<Page />);
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
 
     expect(screen.getByRole("status")).toHaveTextContent("Digging up your dependencies");
     expect(screen.queryByRole("heading", { name: "Your graveyard" })).not.toBeInTheDocument();
@@ -199,10 +205,10 @@ describe("Page", () => {
     );
     render(<Page />);
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
     expect(await screen.findByRole("button", { name: "left-pad, Dead" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Too many scans, try again in a minute");
     expect(screen.getByRole("heading", { name: "Your graveyard" })).toBeInTheDocument();
@@ -222,10 +228,10 @@ describe("Page", () => {
     );
     render(<Page />);
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
     expect(await screen.findByRole("button", { name: "left-pad, Dead" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
     expect(screen.getByRole("status")).toHaveTextContent("Digging up your dependencies");
     expect(screen.getByRole("button", { name: "left-pad, Dead" })).toBeInTheDocument();
 
@@ -242,10 +248,10 @@ describe("Page", () => {
     stubFetch(() => jsonResponse(RESULT_A), () => jsonResponse(RESULT_B));
     render(<Page />);
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
     expect(await screen.findByRole("button", { name: "left-pad, Dead" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
 
     // Healthy graves are collapsed by default, so expand the list before looking one up.
     await user.click(await screen.findByRole("button", { name: "1 healthy, show all" }));
@@ -260,10 +266,10 @@ describe("Page", () => {
     stubFetch(() => jsonResponse({ error: "Scan failed" }, 500), () => jsonResponse(RESULT_A));
     render(<Page />);
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
     expect(await screen.findByRole("alert")).toHaveTextContent("Scan failed");
 
-    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    await user.click(formExample());
 
     expect(await screen.findByRole("button", { name: "left-pad, Dead" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -305,7 +311,7 @@ describe("Page", () => {
     it("renders one h1, then h2 headings for How it works and the scan form before a scan", () => {
       render(<Page />);
       expect(headings(1)).toEqual(["Exhume"]);
-      expect(headings(2)).toEqual(["How it works", "Dig up your dependencies"]);
+      expect(headings(2)).toEqual(["How it works", "Dig up your dependencies", "Use it in your editor"]);
 
       const h1 = screen.getByRole("heading", { level: 1 });
       const how = screen.getByRole("heading", { level: 2, name: "How it works" });
@@ -318,18 +324,23 @@ describe("Page", () => {
       const user = userEvent.setup();
       stubFetch(() => jsonResponse(structureResult()));
       render(<Page />);
-      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+      await user.click(formExample());
       await screen.findByRole("heading", { level: 2, name: "Your graveyard" });
 
       expect(headings(1)).toEqual(["Exhume"]);
-      expect(headings(2)).toEqual(["How it works", "Dig up your dependencies", "Your graveyard"]);
+      expect(headings(2)).toEqual([
+        "How it works",
+        "Dig up your dependencies",
+        "Your graveyard",
+        "Use it in your editor",
+      ]);
     });
 
     it("hides every svg from assistive technology and renders the footer after the graveyard", async () => {
       const user = userEvent.setup();
       stubFetch(() => jsonResponse(structureResult()));
       const { container } = render(<Page />);
-      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+      await user.click(formExample());
       await screen.findByRole("heading", { level: 2, name: "Your graveyard" });
       // Expand the healthy list so the grass mound visual is on the page too.
       await user.click(screen.getByRole("button", { name: "1 healthy, show all" }));
@@ -416,7 +427,7 @@ describe("Page", () => {
       );
       render(<Page />);
 
-      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+      await user.click(formExample());
 
       const grave = await screen.findByRole("button", { name: "next, Unknown - data unavailable" });
       expect(grave).toHaveAttribute("data-verdict", "unknown");
@@ -442,7 +453,7 @@ describe("Page", () => {
       );
       render(<Page />);
 
-      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+      await user.click(formExample());
 
       const grave = await screen.findByRole("button", { name: "left-padd, Unknown - data unavailable" });
       expect(within(grave).getByText(NOT_FOUND_REASON)).toBeVisible();
@@ -458,7 +469,7 @@ describe("Page", () => {
       stubFetch(() => jsonResponse(body));
       render(<Page />);
 
-      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+      await user.click(formExample());
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Exhume sent an unexpected response, please try again",

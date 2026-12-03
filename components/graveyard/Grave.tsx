@@ -50,10 +50,10 @@ function hasDataGap(certificate: DeathCertificate): boolean {
   });
 }
 
-function Visual({ verdict, name }: { verdict: Verdict; name: string }) {
+function Visual({ verdict }: { verdict: Verdict }) {
   switch (verdict) {
     case "dead":
-      return <Tombstone name={name} />;
+      return <Tombstone />;
     case "at-risk":
       return <CrackedGrave />;
     case "unknown":
@@ -118,7 +118,7 @@ export function Grave({ certificate, graveState, onSelect, buttonRef }: GravePro
       onClick={() => onSelect(certificate)}
       className={`flex w-full items-start gap-3 rounded-lg border ${padding}text-left transition hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${VERDICT_STYLE[verdict]}`}
     >
-      <Visual verdict={verdict} name={name} />
+      <Visual verdict={verdict} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="break-words font-mono text-sm font-semibold">{name}</span>
         <span className="flex flex-wrap items-center gap-2 text-xs">

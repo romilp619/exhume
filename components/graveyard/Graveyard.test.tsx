@@ -456,13 +456,13 @@ describe("Graveyard", () => {
       expect(statValue("Dead")).toBe("1");
       expect(statValue("At risk")).toBe("2");
       expect(statValue("Revived")).toBe("0");
-      expect(statValue("Vulnerabilities")).toBe("2 vulnerabilities");
+      expect(statValue("Vulnerabilities")).toBe("2");
       expect(
         within(screen.getByRole("region", { name: "Scan summary" })).queryByText("Unscanned"),
       ).not.toBeInTheDocument();
     });
 
-    it("uses the singular for one vulnerability", () => {
+    it("shows one vulnerability as a bare number", () => {
       const certificates = [
         makeCertificate({
           name: "b",
@@ -471,7 +471,7 @@ describe("Graveyard", () => {
         }),
       ];
       render(<Graveyard result={makeResult({ certificates })} />);
-      expect(statValue("Vulnerabilities")).toBe("1 vulnerability");
+      expect(statValue("Vulnerabilities")).toBe("1");
     });
 
     it("labels the vulnerability total as a minimum when vulnerability data is unknown", () => {
@@ -490,7 +490,7 @@ describe("Graveyard", () => {
         }),
       ];
       render(<Graveyard result={makeResult({ certificates })} />);
-      expect(statValue("Vulnerabilities")).toBe("at least 3 vulnerabilities");
+      expect(statValue("Vulnerabilities")).toBe("3+");
     });
 
     it("shows the unscanned count when there are unscanned dependencies", () => {

@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render } from "@testing-library/react";
-import { Hero, TAGLINE } from "./Hero";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Hero, TAGLINE, type HeroProps } from "./Hero";
 
 afterEach(() => {
   cleanup();
@@ -9,8 +10,10 @@ afterEach(() => {
 const EXPECTED_TAGLINE =
   "Find the dead packages in your dependencies. Resurrect them, with proof.";
 
-function renderHero(): HTMLElement {
-  return render(<Hero />).container;
+function renderHero(props: Partial<HeroProps> = {}): HTMLElement {
+  return render(
+    <Hero onScanProject={() => {}} onTryExample={() => {}} {...props} />,
+  ).container;
 }
 
 /** The nearest element at or above `el` that is hidden from assistive technology. */
@@ -87,6 +90,36 @@ describe("Hero", () => {
     for (const svg of Array.from(svgs)) {
       expect(hiddenAncestor(svg)).not.toBeNull();
     }
+  });
+
+  it("renders Scan your project and Try a haunted example buttons after the tagline", () => {
+    renderHero();
+    const scan = screen.getByRole("button", { name: "Scan your project" });
+    const example = screen.getByRole("button", { name: "Try a haunted example" });
+    const tagline = screen.getByText(EXPECTED_TAGLINE);
+    expect(tagline.compareDocumentPosition(scan) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(scan.compareDocumentPosition(example) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(hiddenAncestor(scan)).toBeNull();
+    expect(hiddenAncestor(example)).toBeNull();
+  });
+
+  it("calls the matching callback when each button is clicked", async () => {
+    const user = userEvent.setup();
+    const onScanProject = vi.fn();
+    const onTryExample = vi.fn();
+    renderHero({ onScanProject, onTryExample });
+    await user.click(screen.getByRole("button", { name: "Scan your project" }));
+    expect(onScanProject).toHaveBeenCalledTimes(1);
+    expect(onTryExample).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+    expect(onTryExample).toHaveBeenCalledTimes(1);
+    expect(onScanProject).toHaveBeenCalledTimes(1);
+  });
+
+  it("disables only the example button when exampleDisabled is set", () => {
+    renderHero({ exampleDisabled: true });
+    expect(screen.getByRole("button", { name: "Try a haunted example" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Scan your project" })).toBeEnabled();
   });
 
   it("keeps the heading and tagline outside every aria-hidden layer", () => {

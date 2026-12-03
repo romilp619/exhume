@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { scrollToAndFocus, scrollToElement } from "@/components/ui/scroll-focus";
 
 import type { ScanResult } from "@/lib/types";
 
@@ -18,9 +19,21 @@ export const PROGRESS_TEXT = "Digging up your dependencies…";
 export const EMPTY_REPO_URL_MESSAGE =
   "Enter a GitHub repository URL, for example https://github.com/owner/repo";
 
+/** Actions other parts of the page can trigger on the scan form. */
+export type ScanFormHandle = {
+  /** Scrolls the form into view and moves focus to the repository URL input. */
+  focusRepoInput: () => void;
+  /** Scrolls the form into view (so progress is visible) and runs the haunted example. */
+  runExample: () => void;
+};
+
 export type ScanFormProps = {
   /** Called with the Scan_Result when a scan succeeds. */
   onResult: (result: ScanResult) => void;
+  /** Called whenever a scan starts or ends. */
+  onPendingChange?: (pending: boolean) => void;
+  /** Receives the {@link ScanFormHandle}. */
+  ref?: Ref<ScanFormHandle>;
   /**
    * Sends the request and resolves to an outcome. Defaults to `postScan`, which
    * posts to this app's `/api/scan`. Must not throw.
@@ -33,12 +46,14 @@ export type ScanFormProps = {
  * example button. Owns the pending and error state. On any failure it shows a
  * plain-text message and leaves what the user entered untouched (Req 14.7, 19.7).
  */
-export function ScanForm({ onResult, scan = postScan }: ScanFormProps) {
+export function ScanForm({ onResult, onPendingChange, ref, scan = postScan }: ScanFormProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const mounted = useRef(true);
   const startedAt = useRef(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const repoInputRef = useRef<HTMLInputElement>(null);
   const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
@@ -47,6 +62,10 @@ export function ScanForm({ onResult, scan = postScan }: ScanFormProps) {
       mounted.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    onPendingChange?.(pending);
+  }, [pending, onPendingChange]);
 
   // While a scan is pending, refresh the elapsed seconds once a second. The
   // cleanup clears the interval when the scan ends and when the form unmounts.
@@ -92,8 +111,21 @@ export function ScanForm({ onResult, scan = postScan }: ScanFormProps) {
     void run({ kind: "repo", repoUrl });
   }
 
+  useImperativeHandle(ref, () => ({
+    focusRepoInput: () => {
+      const section = sectionRef.current;
+      const input = repoInputRef.current;
+      if (section !== null && input !== null) scrollToAndFocus(section, input);
+    },
+    runExample: () => {
+      if (sectionRef.current !== null) scrollToElement(sectionRef.current);
+      void run({ kind: "example" });
+    },
+  }));
+
   return (
     <section
+      ref={sectionRef}
       aria-labelledby="scan-form-heading"
       aria-busy={pending}
       className="space-y-6 rounded-lg border border-zinc-700 bg-zinc-900/70 p-6"
@@ -108,7 +140,7 @@ export function ScanForm({ onResult, scan = postScan }: ScanFormProps) {
         </p>
       </div>
 
-      <RepoUrlForm onSubmit={handleRepoUrl} disabled={pending} />
+      <RepoUrlForm onSubmit={handleRepoUrl} disabled={pending} inputRef={repoInputRef} />
 
       <p className="text-center text-xs uppercase tracking-widest text-zinc-500">or</p>
 

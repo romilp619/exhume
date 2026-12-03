@@ -4,15 +4,14 @@ export type SummaryBarProps = {
   summary: GraveSummaryTotals;
 };
 
-function plural(count: number, singular: string, pluralForm: string): string {
-  return count === 1 ? singular : pluralForm;
-}
+/** Note shown under the vulnerability total when it is only a lower bound. */
+export const VULNERABILITY_MINIMUM_NOTE = "at least, some data unavailable";
 
-/** Plain-text vulnerability total; labelled a minimum when some certificate
- *  has unknown vulnerability data (Req 16.5). */
+/** The vulnerability total as a bare number, like the other stats. A trailing "+"
+ *  marks a minimum, used when some certificate has unknown vulnerability data (Req 16.5);
+ *  the stat also shows {@link VULNERABILITY_MINIMUM_NOTE} in plain text. */
 export function formatVulnerabilityTotal(total: number, isMinimum: boolean): string {
-  const noun = plural(total, "vulnerability", "vulnerabilities");
-  return `${isMinimum ? "at least " : ""}${total} ${noun}`;
+  return `${total}${isMinimum ? "+" : ""}`;
 }
 
 type Emphasis = "dead" | "revived";
@@ -56,10 +55,13 @@ const EMPHASIS_BOX: Record<Emphasis, string> = {
 function Stat({
   label,
   value,
+  note,
   emphasis,
 }: {
   label: string;
   value: string;
+  /** Optional plain-text caveat shown under the value. */
+  note?: string;
   emphasis?: Emphasis;
 }) {
   const box =
@@ -75,10 +77,11 @@ function Stat({
         {label}
       </dt>
       <dd
-        className={`break-words font-semibold text-moon ${emphasis === undefined ? "text-lg" : "text-2xl"}`}
+        className={`whitespace-nowrap font-semibold text-moon ${emphasis === undefined ? "text-lg" : "text-2xl"}`}
       >
         {value}
       </dd>
+      {note === undefined ? null : <dd className="text-xs text-mist-muted">{note}</dd>}
     </div>
   );
 }
@@ -107,6 +110,7 @@ export function SummaryBar({ summary }: SummaryBarProps) {
             summary.vulnerabilityTotal,
             summary.vulnerabilityTotalIsMinimum,
           )}
+          note={summary.vulnerabilityTotalIsMinimum ? VULNERABILITY_MINIMUM_NOTE : undefined}
         />
       </dl>
       {hasSecondary ? (

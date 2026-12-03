@@ -75,11 +75,10 @@ describe("SummaryBar properties", () => {
             expect(pairsOf(secondary as Element)).toEqual(expectedChips);
           }
 
-          // The "at least" prefix appears exactly when the total is a minimum.
+          // The value is a bare number, with a trailing "+" exactly when the total is a minimum.
           const vulnerabilityValue = pairsOf(main as Element)[4]?.[1] ?? "";
-          expect(vulnerabilityValue.startsWith("at least ")).toBe(
-            summary.vulnerabilityTotalIsMinimum,
-          );
+          expect(vulnerabilityValue).toMatch(/^\d+\+?$/);
+          expect(vulnerabilityValue.endsWith("+")).toBe(summary.vulnerabilityTotalIsMinimum);
         } finally {
           unmount();
           cleanup();

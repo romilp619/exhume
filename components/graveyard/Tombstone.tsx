@@ -1,16 +1,12 @@
-import { engraveName } from "./engrave";
-
 /** Props for {@link Tombstone}. */
 export type TombstoneProps = {
-  /** Package name; engraved on the headstone, shortened with an ellipsis when long. */
-  name: string;
   className?: string;
 };
 
-/** Decorative cracked headstone for a `dead` verdict, engraved with "RIP" and the
- *  (shortened) package name. Hidden from assistive technology; the verdict and the
- *  full name are always conveyed by text in `Grave`. */
-export function Tombstone({ name, className }: TombstoneProps) {
+/** Decorative cracked headstone for a `dead` verdict, engraved with "RIP". The crack
+ *  runs along the right edge so it never crosses the text. Hidden from assistive
+ *  technology; the verdict and the package name are always conveyed by text in `Grave`. */
+export function Tombstone({ className }: TombstoneProps) {
   return (
     <svg
       aria-hidden="true"
@@ -29,7 +25,7 @@ export function Tombstone({ name, className }: TombstoneProps) {
         strokeLinejoin="round"
       />
       <path
-        d="M36 4l-5 11 7 7-6 9 5 8"
+        d="M52 30l-6 4 4 5-6 6 3 6"
         fill="none"
         stroke="#1e293b"
         strokeWidth="2"
@@ -46,16 +42,6 @@ export function Tombstone({ name, className }: TombstoneProps) {
         fill="#1e293b"
       >
         RIP
-      </text>
-      <text
-        x="32"
-        y="45"
-        textAnchor="middle"
-        fontSize="6"
-        fontFamily="monospace"
-        fill="#1e293b"
-      >
-        {engraveName(name)}
       </text>
     </svg>
   );

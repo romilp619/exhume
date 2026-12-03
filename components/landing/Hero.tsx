@@ -1,3 +1,5 @@
+import { HauntedExampleButton } from "@/components/scan/HauntedExampleButton";
+
 export const TAGLINE =
   "Find the dead packages in your dependencies. Resurrect them, with proof.";
 
@@ -26,7 +28,19 @@ const FOG_BACKGROUND =
   "radial-gradient(ellipse 40% 55% at 55% 60%, rgba(203,213,225,0.3), transparent 70%)," +
   "radial-gradient(ellipse 30% 60% at 85% 75%, rgba(203,213,225,0.35), transparent 70%)";
 
-export function Hero() {
+export type HeroProps = {
+  /** Scroll to the scan form and focus the repository URL input. */
+  onScanProject: () => void;
+  /** Run the haunted example scan. */
+  onTryExample: () => void;
+  /** True while a scan runs; disables the example button. */
+  exampleDisabled?: boolean;
+};
+
+const SCAN_BUTTON_CLASS =
+  "rounded-md bg-orange-500 px-4 py-2 font-semibold text-black hover:bg-orange-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-300";
+
+export function Hero({ onScanProject, onTryExample, exampleDisabled = false }: HeroProps) {
   return (
     <header className="relative isolate overflow-hidden">
       <div
@@ -82,6 +96,12 @@ export function Hero() {
           Exhume
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-mist">{TAGLINE}</p>
+        <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+          <button type="button" onClick={onScanProject} className={SCAN_BUTTON_CLASS}>
+            Scan your project
+          </button>
+          <HauntedExampleButton onClick={onTryExample} disabled={exampleDisabled} />
+        </div>
       </div>
     </header>
   );

@@ -5,6 +5,7 @@ export {
   EMPTY_REPO_URL_MESSAGE,
   PROGRESS_TEXT,
   ScanForm,
+  type ScanFormHandle,
   type ScanFormProps,
 } from "./ScanForm";
 export {
