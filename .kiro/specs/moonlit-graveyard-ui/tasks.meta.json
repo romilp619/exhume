@@ -1,0 +1,967 @@
+{
+  "pbtResults": {
+    "1.4 Write property test for the contrast helper in `components/ui/contrast.prop.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796283723803
+    },
+    "2.2 Write property test for the selector rule in `lib/revived/prove-example.prop.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796283727078
+    },
+    "4.2 Write property test in `components/scan/elapsed.prop.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796284298346
+    },
+    "2.3 Write property test for identity and non-mutation in `lib/revived/prove-example.prop.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796284416949
+    },
+    "3.6 Write property test for HowItWorks rendering in `components/landing/HowItWorks.prop.test.tsx`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796284428636
+    },
+    "2.4 Write property test for count formatting in `lib/revived/prove-example.prop.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796284539084
+    },
+    "2.5 Write property test for the view model in `lib/revived/prove-example.prop.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796284610291
+    },
+    "6.2 Write property test for partitioning in `components/graveyard/grave-partition.prop.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796285573905
+    },
+    "6.5 Write property test in `components/graveyard/engrave.prop.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796285585433
+    },
+    "7.4 Write property test in `components/graveyard/SummaryBar.prop.test.tsx`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796285736814
+    },
+    "6.3 Write property test for the toggle text in `components/graveyard/grave-partition.prop.test.ts`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796285893884
+    },
+    "6.9 Write property test in `components/graveyard/Grave.prop.test.tsx`": {
+      "status": "passed",
+      "lastRunTimestamp": 1796286002042
+    }
+  },
+  "executionHistory": {
+    "1.1 Add theme tokens, keyframes and the night body background to `app/globals.css`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283600601
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283610998
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283676085
+      }
+    ],
+    "1.2 Load Cinzel and Inter in `app/layout.tsx` with `next/font/google`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283600636
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283611245
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283676151
+      }
+    ],
+    "1.3 Create `components/ui/contrast.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283600704
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283611549
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283676607
+      }
+    ],
+    "1.4 Write property test for the contrast helper in `components/ui/contrast.prop.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283600748
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283684213
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284236710
+      }
+    ],
+    "1.5 Write the token contrast test in `components/ui/theme-contrast.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283600799
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283684277
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284236819
+      }
+    ],
+    "1.6 Write `app/theme.test.ts` for CSS and repository constraints": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283600846
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283684412
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284237115
+      }
+    ],
+    "2.1 Create `lib/revived/prove-example.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283600889
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283612028
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283677355
+      }
+    ],
+    "2.2 Write property test for the selector rule in `lib/revived/prove-example.prop.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283600932
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283684529
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284237912
+      }
+    ],
+    "2.3 Write property test for identity and non-mutation in `lib/revived/prove-example.prop.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283600978
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284376584
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284443652
+      }
+    ],
+    "2.4 Write property test for count formatting in `lib/revived/prove-example.prop.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601042
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284498557
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284561673
+      }
+    ],
+    "2.5 Write property test for the view model in `lib/revived/prove-example.prop.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601120
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284574690
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284620625
+      }
+    ],
+    "2.6 Write unit tests in `lib/revived/prove-example.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601193
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283684936
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284238303
+      }
+    ],
+    "3.1 Create `components/landing/Hero.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601245
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284246468
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284367452
+      }
+    ],
+    "3.2 Create `components/landing/HowItWorks.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601294
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284246534
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284367540
+      }
+    ],
+    "3.3 Create `components/landing/Footer.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601337
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284246614
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284368085
+      }
+    ],
+    "3.4 Write unit tests in `components/landing/Hero.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601380
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284376675
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284445527
+      }
+    ],
+    "3.5 Write unit tests in `components/landing/HowItWorks.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601423
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284377357
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284446136
+      }
+    ],
+    "3.6 Write property test for HowItWorks rendering in `components/landing/HowItWorks.prop.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601482
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284378210
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284444781
+      }
+    ],
+    "3.7 Write unit tests in `components/landing/Footer.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601529
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284458802
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284494645
+      }
+    ],
+    "4.1 Create `components/scan/elapsed.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601573
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283612585
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283677713
+      }
+    ],
+    "4.2 Write property test in `components/scan/elapsed.prop.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601614
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284247430
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284368627
+      }
+    ],
+    "4.3 Create `components/scan/LoadingIndicator.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601655
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284247920
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284369295
+      }
+    ],
+    "4.4 Add the Loading_Indicator to `components/scan/ScanForm.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601696
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284378764
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284442836
+      }
+    ],
+    "4.5 Write unit tests for the Loading_Indicator in `components/scan/ScanForm.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601749
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284499093
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284562306
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601798
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284624855
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284666552
+      }
+    ],
+    "6.1 Create `components/graveyard/grave-partition.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601845
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284670424
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285505428
+      }
+    ],
+    "6.2 Write property test for partitioning in `components/graveyard/grave-partition.prop.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601890
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285524645
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285676851
+      }
+    ],
+    "6.3 Write property test for the toggle text in `components/graveyard/grave-partition.prop.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601935
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285863647
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285921607
+      }
+    ],
+    "6.4 Create `components/graveyard/engrave.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283601986
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284671224
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285506203
+      }
+    ],
+    "6.5 Write property test in `components/graveyard/engrave.prop.test.ts`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602027
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285524866
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285676031
+      }
+    ],
+    "6.6 Redraw the Grave_Visuals and update `components/graveyard/Grave.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602066
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285523160
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285675254
+      }
+    ],
+    "6.7 Update existing Grave tests for the new visuals": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602106
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285757484
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285851861
+      }
+    ],
+    "6.8 Write unit tests for per-state visuals in `components/graveyard/Grave.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602149
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285930768
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286014926
+      }
+    ],
+    "6.9 Write property test in `components/graveyard/Grave.prop.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602196
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285931534
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286015730
+      }
+    ],
+    "7.1 Regroup `components/graveyard/SummaryBar.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602240
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284672025
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285506760
+      }
+    ],
+    "7.2 Update existing tests in `components/graveyard/SummaryBar.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602285
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285525460
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285678428
+      }
+    ],
+    "7.3 Write layout unit tests in `components/graveyard/SummaryBar.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602332
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285864387
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285922371
+      }
+    ],
+    "7.4 Write property test in `components/graveyard/SummaryBar.prop.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602374
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285688005
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285748854
+      }
+    ],
+    "8.1 Add the partition and Healthy_Toggle to `components/graveyard/Graveyard.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602416
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285523574
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285677646
+      }
+    ],
+    "8.2 Update existing tests in `components/graveyard/Graveyard.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602464
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285756473
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285854426
+      }
+    ],
+    "8.3 Update existing tests in `components/graveyard/Graveyard.timeout.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602551
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285756578
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285855133
+      }
+    ],
+    "8.4 Update existing tests in `components/graveyard/Graveyard.haunted-revived.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602602
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285756709
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285853662
+      }
+    ],
+    "8.5 Write unit tests for the Healthy_Toggle in `components/graveyard/Graveyard.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602644
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285932334
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286016403
+      }
+    ],
+    "9.1 Restyle `components/graveyard/DeathCertificateDrawer.tsx`, `components/graveyard/ResurrectionSection.tsx` and `components/graveyard/PartialDataNotices.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602689
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284672979
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285507264
+      }
+    ],
+    "9.2 Update existing drawer tests that assert the old classes": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602741
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285688527
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285748177
+      }
+    ],
+    "9.3 Write a parchment styling test in `components/graveyard/DeathCertificateDrawer.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602784
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285865109
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285920811
+      }
+    ],
+    "10.1 Rewrite `app/page.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602825
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285756883
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285852536
+      }
+    ],
+    "10.2 Update existing tests in `app/page.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602871
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285933032
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286014108
+      }
+    ],
+    "10.3 Write page structure tests in `app/page.test.tsx`": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602921
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286025149
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286106191
+      }
+    ],
+    "11. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796283602962
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286111364
+      },
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286162507
+      }
+    ],
+    "1. Theme tokens, fonts and contrast helper": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284237176
+      }
+    ],
+    "3. Landing components": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284494712
+      }
+    ],
+    "4. Scan loading indicator": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284562349
+      }
+    ],
+    "2. Prove example selector": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796284620674
+      }
+    ],
+    "9. Parchment death certificate drawer": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285920893
+      }
+    ],
+    "7. Summary bar layout": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796285922466
+      }
+    ],
+    "6. Grave helpers and visuals": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286015841
+      }
+    ],
+    "8. Graveyard healthy collapse": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286016467
+      }
+    ],
+    "10. Wire the landing page": [
+      {
+        "executionId": "1f59348d-1b5d-4bd8-829f-dc6da6756714",
+        "chatSessionId": "sess_b514748e-3768-4c79-8e62-0ff82259967a",
+        "timestamp": 1796286106302
+      }
+    ]
+  }
+}

@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 /** Props for {@link RevivedGrave}. */
 export type RevivedGraveProps = {
   /** Plain-text label of the original Verdict, e.g. "Dead" or "At risk".
@@ -10,47 +12,52 @@ export type RevivedGraveProps = {
 };
 
 /**
- * Decorative tombstone coming back to life: teal stone, a green sprout, and a
- * glowing violet aura. Distinct in shape (sprout, rays, open ground) and color
- * from the Tombstone, Cracked Grave, and Undisturbed Ground (Req 14.2). Hidden
- * from assistive technology. The glow is animated only under
- * `motion-safe`, so it is static when the user prefers reduced motion (Req 14.5).
+ * Decorative green headstone coming back to life: a sprout on top and a radial
+ * green glow behind it. Distinct in shape (sprout, glow, open ground) and color
+ * from the other Grave_Visuals (Req 14.2, 7.4). Hidden from assistive
+ * technology. The glow is animated only under `motion-safe`, so it is static
+ * when the user prefers reduced motion (Req 14.5). The gradient id is derived
+ * from `useId`, so many revived graves on one page never share an id.
  */
 export function RevivedGraveVisual({ className }: { className?: string }) {
+  const glowId = `revived-glow-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg
       aria-hidden="true"
       focusable="false"
       viewBox="0 0 64 64"
+      data-visual="revived"
       data-revived-visual=""
       className={className ?? "h-16 w-16"}
     >
-      <path d="M0 58h64v6H0z" fill="#1f2a1f" />
+      <defs>
+        <radialGradient id={glowId} cx="50%" cy="55%" r="50%">
+          <stop offset="0%" stopColor="#4ade80" stopOpacity="0.7" />
+          <stop offset="60%" stopColor="#4ade80" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="#4ade80" stopOpacity="0" />
+        </radialGradient>
+      </defs>
       <g className="motion-safe:animate-pulse motion-reduce:animate-none" data-glow="">
-        <circle cx="32" cy="34" r="26" fill="#a78bfa" opacity="0.22" />
-        <path
-          d="M32 2v6M12 10l4 4M52 10l-4 4M4 30h6M54 30h6"
-          stroke="#c4b5fd"
-          strokeWidth="2"
-          strokeLinecap="round"
-        />
+        <circle cx="32" cy="36" r="30" fill={`url(#${glowId})`} />
       </g>
+      <path d="M0 58h64v6H0z" fill="#14301c" />
       <path
         d="M14 58V32c0-10 8-16 18-16s18 6 18 16v26z"
-        fill="#5eead4"
-        stroke="#0f766e"
+        fill="#86efac"
+        stroke="#15803d"
         strokeWidth="2"
+        strokeLinejoin="round"
       />
       <path
-        d="M24 40a3 3 0 1 0 6 0M34 40a3 3 0 1 0 6 0"
+        d="M24 42a3 3 0 1 0 6 0M34 42a3 3 0 1 0 6 0"
         fill="none"
-        stroke="#134e4a"
+        stroke="#14532d"
         strokeWidth="2.5"
         strokeLinecap="round"
       />
       <path d="M32 16v-7" stroke="#16a34a" strokeWidth="2.5" strokeLinecap="round" />
       <path d="M32 11c-7 0-9-5-9-7 7 0 9 4 9 7z" fill="#4ade80" stroke="#15803d" strokeWidth="1" />
-      <path d="M32 9c6 0 8-4 8-6-6 0-8 3-8 6z" fill="#86efac" stroke="#15803d" strokeWidth="1" />
+      <path d="M32 9c6 0 8-4 8-6-6 0-8 3-8 6z" fill="#bbf7d0" stroke="#15803d" strokeWidth="1" />
       <path
         d="M10 58l-2-6M16 58l1-5M48 58l-1-5M54 58l2-6"
         stroke="#4ade80"
@@ -76,7 +83,7 @@ export function RevivedGrave({ originalVerdictLabel, firstReason, className }: R
     <span className="flex items-start gap-3" data-grave-state="revived">
       <RevivedGraveVisual className={className} />
       <span className="flex min-w-0 flex-1 flex-col gap-1 text-xs">
-        <span className="w-fit rounded bg-teal-300 px-1.5 py-0.5 font-semibold text-teal-950">
+        <span className="w-fit rounded bg-green-300 px-1.5 py-0.5 font-semibold text-green-950">
           Revived
         </span>
         <span>Original verdict: {originalVerdictLabel}</span>

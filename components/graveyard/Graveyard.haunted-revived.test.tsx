@@ -62,15 +62,54 @@ const VERDICT_LABEL: Readonly<Record<Verdict, string>> = {
 
 // `jsdom` ships no type declarations and the repo has no @types/jsdom, so the one member
 // used here is typed locally. The module name is a constant, not user input.
-type JsdomModule = {
-  JSDOM: new (html: string) => { window: { document: { body: HTMLElement } } };
-};
+type JsdomWindow = { document: { body: HTMLElement }; close: () => void };
+type JsdomModule = { JSDOM: new (html: string) => { window: JsdomWindow } };
 const JSDOM_MODULE = "jsdom";
 let JSDOM: JsdomModule["JSDOM"];
 
+/** Static markup: the first render, with the healthy Graves collapsed (Req 8.3). */
 function renderGraveyard(result: ScanResult, registry: RevivedRegistry): HTMLElement {
   const html = renderToStaticMarkup(<Graveyard result={result} registry={registry} />);
   return new JSDOM(`<!doctype html><body>${html}</body>`).window.document.body;
+}
+
+/**
+ * Mounts Graveyard in a JSDOM window, activates the Healthy_Toggle, and returns the page
+ * with the healthy Graves shown (Req 8.4). Static markup cannot be clicked, so this mounts
+ * with react-dom/client. The DOM globals exist only while mounting and clicking.
+ */
+async function renderGraveyardExpanded(
+  result: ScanResult,
+  registry: RevivedRegistry,
+): Promise<HTMLElement> {
+  const dom = new JSDOM("<!doctype html><body><div id='root'></div></body>");
+  const { window } = dom;
+  vi.stubGlobal("window", window);
+  vi.stubGlobal("document", window.document);
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  try {
+    // Imported after the globals exist: react-dom/client checks for a DOM at load time.
+    const { createRoot } = await import("react-dom/client");
+    const { act } = await import("react");
+    const container = window.document.body.querySelector("#root") as HTMLElement;
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<Graveyard result={result} registry={registry} />);
+    });
+    const toggle = within(container).getByRole("button", { name: /healthy, show all$/ });
+    await act(async () => {
+      toggle.click();
+    });
+    // Snapshot the expanded page as static markup so nothing else depends on the globals.
+    const html = container.innerHTML;
+    await act(async () => {
+      root.unmount();
+    });
+    return new JSDOM(`<!doctype html><body>${html}</body>`).window.document.body;
+  } finally {
+    vi.unstubAllGlobals();
+    window.close();
+  }
 }
 
 function statValue(page: HTMLElement, label: string): string {
@@ -79,8 +118,17 @@ function statValue(page: HTMLElement, label: string): string {
   return term.nextElementSibling?.textContent ?? "";
 }
 
+/** Every Grave button in the Dependencies region. The Healthy_Toggle is not a Grave. */
 function graves(page: HTMLElement): HTMLElement[] {
-  return within(within(page).getByRole("region", { name: "Dependencies" })).getAllByRole("button");
+  return within(within(page).getByRole("region", { name: "Dependencies" }))
+    .getAllByRole("button")
+    .filter((button) => button.hasAttribute("data-verdict"));
+}
+
+function healthyToggle(page: HTMLElement): HTMLElement {
+  return within(within(page).getByRole("region", { name: "Dependencies" })).getByRole("button", {
+    name: /healthy, (show all|hide)$/,
+  });
 }
 
 function graveNamed(page: HTMLElement, name: string): HTMLElement {
@@ -196,8 +244,9 @@ describe("haunted example with the committed Revived_Registry (Req 20.10-20.13)"
       ]);
     });
 
-    it("keeps the verdict of every other dependency", () => {
-      const page = renderGraveyard(result, registry);
+    it("keeps the verdict of every other dependency", async () => {
+      // The 2 healthy Graves are collapsed until the Healthy_Toggle is activated (Req 8.3, 8.4).
+      const page = await renderGraveyardExpanded(result, registry);
       expect(Object.keys(OTHER_VERDICTS)).toHaveLength(13);
       for (const [name, verdict] of Object.entries(OTHER_VERDICTS)) {
         const grave = graveNamed(page, `${name}, ${VERDICT_LABEL[verdict]}`);
@@ -206,22 +255,48 @@ describe("haunted example with the committed Revived_Registry (Req 20.10-20.13)"
       }
     });
 
-    it("renders 15 Graves: 2 revived, 6 dead, 5 at-risk, 2 healthy", () => {
-      const page = renderGraveyard(result, registry);
-      const buttons = graves(page);
-      expect(buttons).toHaveLength(15);
-      const plain = (verdict: Verdict) =>
-        buttons.filter(
-          (button) =>
-            button.getAttribute("data-grave-state") === null &&
-            button.getAttribute("data-verdict") === verdict,
-        ).length;
-      expect(
-        buttons.filter((button) => button.getAttribute("data-grave-state") === "revived"),
-      ).toHaveLength(2);
-      expect(plain("dead")).toBe(6);
-      expect(plain("at-risk")).toBe(5);
-      expect(plain("healthy")).toBe(2);
+    it("renders 15 Graves: 2 revived, 6 dead, 5 at-risk, 2 healthy (healthy collapsed by default)", async () => {
+      const countByKind = (buttons: HTMLElement[]) => {
+        const plain = (verdict: Verdict) =>
+          buttons.filter(
+            (button) =>
+              button.getAttribute("data-grave-state") === null &&
+              button.getAttribute("data-verdict") === verdict,
+          ).length;
+        return {
+          revived: buttons.filter((button) => button.getAttribute("data-grave-state") === "revived")
+            .length,
+          dead: plain("dead"),
+          atRisk: plain("at-risk"),
+          healthy: plain("healthy"),
+        };
+      };
+
+      // First render: 13 Graves and the Healthy_Toggle collapsed (Req 8.1, 8.3).
+      const collapsed = renderGraveyard(result, registry);
+      expect(graves(collapsed)).toHaveLength(13);
+      expect(countByKind(graves(collapsed))).toEqual({
+        revived: 2,
+        dead: 6,
+        atRisk: 5,
+        healthy: 0,
+      });
+      const collapsedToggle = healthyToggle(collapsed);
+      expect(collapsedToggle).toHaveTextContent("2 healthy, show all");
+      expect(collapsedToggle).toHaveAttribute("aria-expanded", "false");
+
+      // After activating the Healthy_Toggle: all 15 Graves (Req 8.4).
+      const expanded = await renderGraveyardExpanded(result, registry);
+      expect(graves(expanded)).toHaveLength(15);
+      expect(countByKind(graves(expanded))).toEqual({
+        revived: 2,
+        dead: 6,
+        atRisk: 5,
+        healthy: 2,
+      });
+      const expandedToggle = healthyToggle(expanded);
+      expect(expandedToggle).toHaveTextContent("2 healthy, hide");
+      expect(expandedToggle).toHaveAttribute("aria-expanded", "true");
     });
 
     it("shows Summary_Bar totals of 15 total, 6 dead, 5 at-risk, 2 revived, and no Unscanned stat", () => {

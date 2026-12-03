@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 
 import type { ScanResult } from "@/lib/types";
 
+import { elapsedWholeSeconds } from "./elapsed";
 import { HauntedExampleButton } from "./HauntedExampleButton";
+import { DiggingShovel, ElapsedCounter } from "./LoadingIndicator";
 import { PackageJsonUpload } from "./PackageJsonUpload";
 import { RepoUrlForm } from "./RepoUrlForm";
 import { postScan, type ScanOutcome, type ScanRequest } from "./scan-client";
@@ -36,6 +38,8 @@ export function ScanForm({ onResult, scan = postScan }: ScanFormProps) {
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
   const mounted = useRef(true);
+  const startedAt = useRef(0);
+  const [elapsed, setElapsed] = useState(0);
 
   useEffect(() => {
     mounted.current = true;
@@ -44,10 +48,22 @@ export function ScanForm({ onResult, scan = postScan }: ScanFormProps) {
     };
   }, []);
 
+  // While a scan is pending, refresh the elapsed seconds once a second. The
+  // cleanup clears the interval when the scan ends and when the form unmounts.
+  useEffect(() => {
+    if (!pending) return;
+    const id = setInterval(() => {
+      setElapsed(elapsedWholeSeconds(startedAt.current, Date.now()));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [pending]);
+
   async function run(request: ScanRequest): Promise<void> {
     if (inFlight.current) return;
     inFlight.current = true;
     setError(null);
+    startedAt.current = Date.now();
+    setElapsed(0);
     setPending(true);
 
     let outcome: ScanOutcome;
@@ -107,8 +123,12 @@ export function ScanForm({ onResult, scan = postScan }: ScanFormProps) {
         <HauntedExampleButton onClick={() => void run({ kind: "example" })} disabled={pending} />
       </div>
 
-      <div role="status" aria-live="polite" className="min-h-6 text-sm text-orange-200">
-        {pending ? PROGRESS_TEXT : null}
+      <div className="flex min-h-10 items-center justify-center gap-3">
+        {pending ? <DiggingShovel /> : null}
+        <div role="status" aria-live="polite" className="min-h-6 text-sm text-orange-200">
+          {pending ? PROGRESS_TEXT : null}
+        </div>
+        {pending ? <ElapsedCounter seconds={elapsed} /> : null}
       </div>
 
       {error !== null ? (

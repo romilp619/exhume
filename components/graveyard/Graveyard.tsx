@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { DeathCertificate, ScanResult } from "@/lib/types";
 import { matchRevival, resolveGraveState } from "@/lib/revived/registry";
 import { buildGraveSummary } from "@/lib/revived/summary";
 import type { GraveState, RevivalEntry, RevivedRegistry } from "@/lib/revived/types";
 import { DeathCertificateDrawer } from "./DeathCertificateDrawer";
 import { Grave } from "./Grave";
+import { healthyToggleLabel, partitionGraves, type GraveItem } from "./grave-partition";
 import { PartialDataNotices } from "./PartialDataNotices";
 import { SummaryBar } from "./SummaryBar";
 import { UnscannedList } from "./UnscannedList";
@@ -32,6 +33,8 @@ export function Graveyard({ result, registry = EMPTY_REGISTRY }: GraveyardProps)
   const [selected, setSelected] = useState<DeathCertificate | null>(null);
   const buttonRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const returnFocusTo = useRef<string | null>(null);
+  const [showHealthy, setShowHealthy] = useState(false);
+  const healthyListId = useId();
 
   const displays = useMemo(() => {
     const map = new Map<string, GraveDisplay>();
@@ -49,6 +52,16 @@ export function Graveyard({ result, registry = EMPTY_REGISTRY }: GraveyardProps)
     () => buildGraveSummary(result.certificates, result.unscanned, registry),
     [result.certificates, result.unscanned, registry],
   );
+
+  const items = useMemo<GraveItem[]>(
+    () =>
+      result.certificates.map((certificate) => ({
+        certificate,
+        graveState: displays.get(certificate.name)?.graveState ?? certificate.verdict,
+      })),
+    [result.certificates, displays],
+  );
+  const { primary, healthy } = useMemo(() => partitionGraves(items), [items]);
 
   const selectedDisplay = selected !== null ? displays.get(selected.name) : undefined;
 
@@ -84,7 +97,19 @@ export function Graveyard({ result, registry = EMPTY_REGISTRY }: GraveyardProps)
   useEffect(() => {
     setSelected(null);
     returnFocusTo.current = null;
+    setShowHealthy(false);
   }, [result]);
+
+  const renderItem = ({ certificate, graveState }: GraveItem) => (
+    <li key={certificate.name} className="min-w-0">
+      <Grave
+        certificate={certificate}
+        graveState={graveState}
+        onSelect={handleSelect}
+        buttonRef={setButtonRef(certificate.name)}
+      />
+    </li>
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -92,19 +117,30 @@ export function Graveyard({ result, registry = EMPTY_REGISTRY }: GraveyardProps)
       <PartialDataNotices dataGaps={result.dataGaps} />
 
       {result.certificates.length > 0 ? (
-        <section aria-label="Dependencies">
-          <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {result.certificates.map((certificate) => (
-              <li key={certificate.name} className="min-w-0">
-                <Grave
-                  certificate={certificate}
-                  graveState={displays.get(certificate.name)?.graveState}
-                  onSelect={handleSelect}
-                  buttonRef={setButtonRef(certificate.name)}
-                />
-              </li>
-            ))}
-          </ul>
+        <section aria-label="Dependencies" className="flex flex-col gap-3">
+          {primary.length > 0 ? (
+            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">{primary.map(renderItem)}</ul>
+          ) : null}
+          {healthy.length > 0 ? (
+            <>
+              <button
+                type="button"
+                aria-expanded={showHealthy}
+                aria-controls={healthyListId}
+                onClick={() => setShowHealthy((value) => !value)}
+                className="self-start rounded-md border border-emerald-900/60 px-3 py-2 text-sm text-mist hover:bg-night-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+              >
+                {healthyToggleLabel(healthy.length, showHealthy)}
+              </button>
+              <ul
+                id={healthyListId}
+                hidden={!showHealthy}
+                className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+              >
+                {showHealthy ? healthy.map(renderItem) : null}
+              </ul>
+            </>
+          ) : null}
         </section>
       ) : null}
 

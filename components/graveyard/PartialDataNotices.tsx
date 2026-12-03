@@ -14,9 +14,9 @@ export function PartialDataNotices({ dataGaps }: PartialDataNoticesProps) {
       role="status"
       aria-live="polite"
       aria-label="Partial data notices"
-      className="rounded-md border border-amber-600/60 bg-amber-950/40 px-4 py-3"
+      className="rounded-md border border-amber-800 bg-amber-100 px-4 py-3"
     >
-      <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-amber-100">
+      <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-amber-950">
         {dataGaps.map((gap) => (
           <li key={`${gap.source}:${gap.cause}`}>{describeDataGap(gap)}</li>
         ))}

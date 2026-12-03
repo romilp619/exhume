@@ -136,6 +136,8 @@ describe("Page", () => {
     await user.upload(screen.getByLabelText("package.json file"), file);
     await user.click(screen.getByRole("button", { name: "Scan package.json" }));
 
+    // Healthy graves are collapsed by default, so expand the list before looking one up.
+    await user.click(await screen.findByRole("button", { name: "1 healthy, show all" }));
     expect(await screen.findByRole("button", { name: "react, Healthy" })).toBeInTheDocument();
     const [, init] = fetchMock.mock.calls[0];
     expect(init?.body).toBeInstanceOf(FormData);
@@ -245,6 +247,8 @@ describe("Page", () => {
 
     await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
 
+    // Healthy graves are collapsed by default, so expand the list before looking one up.
+    await user.click(await screen.findByRole("button", { name: "1 healthy, show all" }));
     expect(await screen.findByRole("button", { name: "react, Healthy" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "left-pad, Dead" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "lodash, At risk" })).not.toBeInTheDocument();
@@ -263,6 +267,114 @@ describe("Page", () => {
 
     expect(await screen.findByRole("button", { name: "left-pad, Dead" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  describe("page structure", () => {
+    function structureResult(): ScanResult {
+      const unknown: DeathCertificate = {
+        ...makeCertificate("ghost-pkg", "unknown"),
+        resolvedVersion: null,
+        latestVersion: null,
+        lastPublish: null,
+        lastPushDate: null,
+        packageDeprecated: null,
+        versionDeprecated: null,
+        archived: null,
+        weeklyDownloads: null,
+        maintainerCount: null,
+        deadScore: 0,
+        scoreReasons: [],
+        verdictReason: "Not found on the npm registry (private, removed or misspelled package)",
+        sources: { npm: "not_found", downloads: "not_applicable", osv: "not_applicable", github: "not_applicable" },
+      };
+      // `ip` at its certified original version resolves to the revived state.
+      const revived: DeathCertificate = { ...makeCertificate("ip", "dead"), resolvedVersion: "2.0.1" };
+      return makeResult([
+        makeCertificate("left-pad", "dead"),
+        makeCertificate("lodash", "at-risk"),
+        revived,
+        unknown,
+        makeCertificate("react", "healthy"),
+      ]);
+    }
+
+    function headings(level: 1 | 2): string[] {
+      return screen.getAllByRole("heading", { level }).map((heading) => heading.textContent ?? "");
+    }
+
+    it("renders one h1, then h2 headings for How it works and the scan form before a scan", () => {
+      render(<Page />);
+      expect(headings(1)).toEqual(["Exhume"]);
+      expect(headings(2)).toEqual(["How it works", "Dig up your dependencies"]);
+
+      const h1 = screen.getByRole("heading", { level: 1 });
+      const how = screen.getByRole("heading", { level: 2, name: "How it works" });
+      const form = screen.getByRole("heading", { level: 2, name: "Dig up your dependencies" });
+      expect(h1.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(how.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("keeps one h1 and adds the Your graveyard h2 after the scan form once a scan finishes", async () => {
+      const user = userEvent.setup();
+      stubFetch(() => jsonResponse(structureResult()));
+      render(<Page />);
+      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+      await screen.findByRole("heading", { level: 2, name: "Your graveyard" });
+
+      expect(headings(1)).toEqual(["Exhume"]);
+      expect(headings(2)).toEqual(["How it works", "Dig up your dependencies", "Your graveyard"]);
+    });
+
+    it("hides every svg from assistive technology and renders the footer after the graveyard", async () => {
+      const user = userEvent.setup();
+      stubFetch(() => jsonResponse(structureResult()));
+      const { container } = render(<Page />);
+      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+      await screen.findByRole("heading", { level: 2, name: "Your graveyard" });
+      // Expand the healthy list so the grass mound visual is on the page too.
+      await user.click(screen.getByRole("button", { name: "1 healthy, show all" }));
+
+      // The page shows every Grave_State, so every Grave_Visual is covered.
+      expect(screen.getByRole("button", { name: "left-pad, Dead" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "lodash, At risk" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "ip Revived" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "ghost-pkg, Unknown - data unavailable" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "react, Healthy" })).toBeInTheDocument();
+
+      // Hero svgs sit inside aria-hidden layers, so aria-hidden on an ancestor counts (Req 3.6, 13.6).
+      const svgs = Array.from(container.querySelectorAll("svg"));
+      expect(svgs.length).toBeGreaterThan(0);
+      const exposed = svgs.filter((svg) => svg.closest('[aria-hidden="true"]') === null);
+      expect(exposed).toEqual([]);
+
+      const graveyard = screen.getByRole("heading", { level: 2, name: "Your graveyard" }).closest("section");
+      const footer = screen.getByRole("contentinfo");
+      expect(graveyard).not.toBeNull();
+      expect(graveyard!.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(graveyard!.contains(footer)).toBe(false);
+      expect(within(footer).getByRole("link", { name: "GitHub repository" })).toHaveAttribute(
+        "href",
+        "https://github.com/romilp619/exhume",
+      );
+    });
+
+    it("renders the footer after the form and How it works before any scan", () => {
+      render(<Page />);
+      const footer = screen.getByRole("contentinfo");
+      const form = screen.getByRole("heading", { level: 2, name: "Dig up your dependencies" });
+      expect(form.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("shows ip 2.0.1 with 33,500 inputs from the bundled registry in the Prove step", () => {
+      render(<Page />);
+      const how = screen.getByRole("heading", { level: 2, name: "How it works" }).closest("section");
+      expect(how).not.toBeNull();
+      const prove = within(how!).getByRole("heading", { level: 3, name: "Prove" }).closest("li");
+      expect(prove).not.toBeNull();
+      expect(prove).toHaveTextContent(/Example:\s*ip\s+2\.0\.1,/);
+      expect(prove).toHaveTextContent("33,500");
+      expect(prove).toHaveTextContent("CVE-2024-29415");
+    });
   });
 
   describe("unknown verdict", () => {

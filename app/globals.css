@@ -1,11 +1,63 @@
 @import "tailwindcss";
 
-:root {
-  --background: #0b0d12;
-  --foreground: #e6e8ee;
+@theme inline {
+  --font-display: var(--font-cinzel);
+  --font-sans: var(--font-inter);
+}
+
+@theme {
+  /* Night surfaces */
+  --color-night: #070b16;
+  --color-night-raised: #0f1626;
+  --color-mist: #cbd5e1; /* body text on night */
+  --color-mist-muted: #94a3b8; /* secondary text on night */
+  --color-moon: #f4efd8;
+  --color-ember: #fb923c; /* headings, focus ring on night */
+  --color-spirit: #4ade80; /* revived glow and accents */
+
+  /* Parchment surfaces (drawer) */
+  --color-parchment: #f3e7c9;
+  --color-parchment-deep: #e6d5ab;
+  --color-ink: #2a1d0f;
+  --color-ink-muted: #5a4328;
+  --color-ink-accent: #7a2e0e; /* section headings, links, focus ring on parchment */
+
+  --animate-fog-drift: fog-drift 40s linear infinite alternate;
+  --animate-grave-rise: grave-rise 800ms cubic-bezier(0.2, 0.8, 0.2, 1) 1 both;
+  --animate-dig: dig 1.2s ease-in-out infinite;
+
+  @keyframes fog-drift {
+    from {
+      transform: translateX(-8%);
+    }
+    to {
+      transform: translateX(8%);
+    }
+  }
+
+  @keyframes grave-rise {
+    from {
+      transform: translateY(1.5rem);
+      opacity: 0.35;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes dig {
+    0%,
+    100% {
+      transform: rotate(-12deg);
+    }
+    50% {
+      transform: rotate(18deg) translateY(2px);
+    }
+  }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: var(--color-night); /* plain colour, no image or pattern */
+  color: var(--color-mist);
 }

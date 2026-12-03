@@ -44,7 +44,7 @@ function valueText(value: unknown): string {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[9rem_1fr] gap-x-3 gap-y-1 py-1">
-      <dt className="text-neutral-400">{label}</dt>
+      <dt className="text-ink-muted">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
   );
@@ -52,7 +52,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function BehaviorChangeItem({ change }: { change: BehaviorChange }) {
   return (
-    <li className="rounded border border-neutral-700 p-3">
+    <li className="rounded border border-ink-muted/40 bg-parchment-deep/40 p-3">
       <dl>
         <Row label="CVE">{change.cve}</Row>
         <Row label="Function">{change.function}</Row>
@@ -97,7 +97,7 @@ export function ResurrectionSection({ entry }: ResurrectionSectionProps) {
     <section className="mt-6" aria-labelledby="resurrection-heading">
       <h3
         id="resurrection-heading"
-        className="text-sm font-semibold uppercase tracking-wide text-orange-300"
+        className="text-sm font-semibold uppercase tracking-wide text-ink-accent"
       >
         Resurrection
       </h3>
@@ -120,13 +120,13 @@ export function ResurrectionSection({ entry }: ResurrectionSectionProps) {
         ) : (
           <ul className="mt-1 space-y-2">
             {entry.cvesFixed.map((cve, index) => (
-              <li key={`${cve.id}-${index}`} className="rounded border border-neutral-700 p-3">
+              <li key={`${cve.id}-${index}`} className="rounded border border-ink-muted/40 bg-parchment-deep/40 p-3">
                 <p className="font-medium">
                   <a
                     href={osvUrl(cve.id)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-orange-300 underline"
+                    className="text-ink-accent underline"
                   >
                     {cve.id}
                   </a>
@@ -149,7 +149,7 @@ export function ResurrectionSection({ entry }: ResurrectionSectionProps) {
         )}
 
         <p className="mt-4 break-words">
-          <span className="text-neutral-400">Revived by:</span>{" "}
+          <span className="text-ink-muted">Revived by:</span>{" "}
           {crew.map((item, index) => (
             <span key={item.agent}>
               {index > 0 ? ", " : ""}
@@ -163,7 +163,7 @@ export function ResurrectionSection({ entry }: ResurrectionSectionProps) {
         </p>
 
         <h4 className="mt-4 font-semibold">Install snippet</h4>
-        <pre className="mt-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded border border-neutral-700 bg-neutral-900 p-3 text-xs">
+        <pre className="mt-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded border border-ink-muted/40 bg-parchment-deep p-3 text-xs text-ink">
           {snippetText}
         </pre>
         <div className="mt-2 flex items-center gap-3">
@@ -172,7 +172,7 @@ export function ResurrectionSection({ entry }: ResurrectionSectionProps) {
             onClick={() => {
               void copySnippet();
             }}
-            className="rounded border border-neutral-600 px-3 py-1 text-sm hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+            className="rounded border border-ink-muted px-3 py-1 text-sm hover:bg-parchment-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-accent"
           >
             Copy snippet
           </button>

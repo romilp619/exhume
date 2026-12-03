@@ -95,6 +95,15 @@ describe("DeathCertificateDrawer dialog semantics", () => {
   });
 });
 
+describe("DeathCertificateDrawer parchment styling", () => {
+  it("renders the dialog panel with a parchment background and ink text", () => {
+    renderDrawer();
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveClass("bg-parchment");
+    expect(dialog).toHaveClass("text-ink");
+  });
+});
+
 describe("DeathCertificateDrawer focus", () => {
   it("moves focus into the dialog on open", () => {
     renderDrawer();

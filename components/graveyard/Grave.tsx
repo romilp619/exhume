@@ -31,7 +31,7 @@ const SOURCES: readonly SourceName[] = ["npm", "downloads", "osv", "github"];
 const VERDICT_STYLE: Record<Verdict, string> = {
   dead: "border-slate-500 bg-slate-800/80 text-slate-100",
   "at-risk": "border-amber-600 bg-amber-950/60 text-amber-50",
-  healthy: "border-emerald-700 bg-emerald-950/60 text-emerald-50",
+  healthy: "border-emerald-900/50 bg-emerald-950/40 p-2 text-emerald-50",
   unknown: "border-dashed border-zinc-500 bg-zinc-900/70 text-zinc-100",
 };
 
@@ -50,10 +50,10 @@ function hasDataGap(certificate: DeathCertificate): boolean {
   });
 }
 
-function Visual({ verdict }: { verdict: Verdict }) {
+function Visual({ verdict, name }: { verdict: Verdict; name: string }) {
   switch (verdict) {
     case "dead":
-      return <Tombstone />;
+      return <Tombstone name={name} />;
     case "at-risk":
       return <CrackedGrave />;
     case "unknown":
@@ -85,6 +85,8 @@ export function Grave({ certificate, graveState, onSelect, buttonRef }: GravePro
   const incomplete = !isUnknown && hasDataGap(certificate);
   const detailsId = `grave-details-${encodeURIComponent(name)}`;
   const state: GraveState = graveState ?? verdict;
+  // Non-healthy graves use p-3; the healthy style carries its own smaller p-2.
+  const padding = verdict === "healthy" ? "" : "p-3 ";
 
   if (state === "revived") {
     const badgeId = `grave-badge-${encodeURIComponent(name)}`;
@@ -97,7 +99,7 @@ export function Grave({ certificate, graveState, onSelect, buttonRef }: GravePro
         aria-label={`${name} Revived`}
         aria-describedby={badgeId}
         onClick={() => onSelect(certificate)}
-        className="flex w-full flex-col items-start gap-2 rounded-lg border border-teal-500 bg-teal-950/60 p-3 text-left text-teal-50 transition hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+        className="flex w-full flex-col items-start gap-2 rounded-lg border border-spirit bg-green-950/60 p-3 text-left text-green-50 shadow-[0_0_24px_rgba(74,222,128,0.35)] transition hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 motion-safe:animate-grave-rise"
       >
         <span className="break-words font-mono text-sm font-semibold">{name}</span>
         <RevivedGrave originalVerdictLabel={label} firstReason={firstReason} />
@@ -114,9 +116,9 @@ export function Grave({ certificate, graveState, onSelect, buttonRef }: GravePro
       aria-label={`${name}, ${label}`}
       aria-describedby={firstReason !== null ? detailsId : undefined}
       onClick={() => onSelect(certificate)}
-      className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${VERDICT_STYLE[verdict]}`}
+      className={`flex w-full items-start gap-3 rounded-lg border ${padding}text-left transition hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${VERDICT_STYLE[verdict]}`}
     >
-      <Visual verdict={verdict} />
+      <Visual verdict={verdict} name={name} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="break-words font-mono text-sm font-semibold">{name}</span>
         <span className="flex flex-wrap items-center gap-2 text-xs">

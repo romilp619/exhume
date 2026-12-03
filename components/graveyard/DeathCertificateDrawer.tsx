@@ -44,7 +44,7 @@ function osvUrl(id: string): string {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mt-6">
-      <h3 className="text-sm font-semibold uppercase tracking-wide text-orange-300">{title}</h3>
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-ink-accent">{title}</h3>
       <div className="mt-2 text-sm">{children}</div>
     </section>
   );
@@ -53,7 +53,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[9rem_1fr] gap-x-3 gap-y-1 py-1">
-      <dt className="text-neutral-400">{label}</dt>
+      <dt className="text-ink-muted">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
   );
@@ -61,13 +61,13 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function VulnerabilityItem({ record }: { record: VulnerabilityRecord }) {
   return (
-    <li className="rounded border border-neutral-700 p-3">
+    <li className="rounded border border-ink-muted/40 bg-parchment-deep/40 p-3">
       <p className="font-medium">
         <a
           href={osvUrl(record.id)}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-orange-300 underline"
+          className="text-ink-accent underline"
         >
           {record.id}
         </a>
@@ -213,11 +213,11 @@ export function DeathCertificateDrawer({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="h-full w-full max-w-xl overflow-y-auto bg-neutral-950 p-6 text-neutral-100 shadow-xl outline-none"
+        className="h-full w-full max-w-xl overflow-y-auto border-l-4 border-double border-ink-muted bg-parchment p-6 text-ink shadow-[inset_0_0_60px_rgba(90,67,40,0.35)] outline-none"
       >
         <header className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wide text-neutral-400">Death certificate</p>
+            <p className="text-xs uppercase tracking-wide text-ink-muted">Death certificate</p>
             <h2 id={titleId} className="break-words text-2xl font-bold">
               {certificate.name}
             </h2>
@@ -226,7 +226,7 @@ export function DeathCertificateDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded border border-neutral-600 px-3 py-1 text-sm hover:bg-neutral-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-400"
+            className="shrink-0 rounded border border-ink-muted px-3 py-1 text-sm hover:bg-parchment-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink-accent"
           >
             Close
           </button>
@@ -234,7 +234,7 @@ export function DeathCertificateDrawer({
 
         <p className="mt-4 text-lg font-semibold">
           Verdict: {VERDICT_LABEL[certificate.verdict]}
-          <span className="ml-3 text-sm font-normal text-neutral-300">
+          <span className="ml-3 text-sm font-normal text-ink-muted">
             {isUnknown ? "Dead score unavailable" : `Dead score ${certificate.deadScore} / 100`}
           </span>
         </p>
@@ -280,7 +280,7 @@ export function DeathCertificateDrawer({
               ))}
             </ul>
           )}
-          <p className="mt-2 text-xs text-neutral-400">Scan date: {formatScanDate(scanTime)}</p>
+          <p className="mt-2 text-xs text-ink-muted">Scan date: {formatScanDate(scanTime)}</p>
         </Section>
 
         {isUnknown ? (
@@ -338,7 +338,7 @@ export function DeathCertificateDrawer({
               {notices.map((notice) => (
                 <li
                   key={notice}
-                  className="rounded border border-yellow-700 bg-yellow-950/40 p-2 text-yellow-100"
+                  className="rounded border border-amber-800 bg-amber-100 p-2 text-amber-950"
                 >
                   {notice}
                 </li>

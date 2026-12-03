@@ -118,6 +118,7 @@ describe("Graveyard with a timed-out dependency", () => {
   });
 
   it("lists the unknown Grave before a healthy Grave", async () => {
+    const user = userEvent.setup();
     const timedOut = await timedOutResult();
     const unknownCertificate = timedOut.certificates[0];
     if (unknownCertificate === undefined) throw new Error("expected one certificate");
@@ -131,7 +132,19 @@ describe("Graveyard with a timed-out dependency", () => {
     const certificates = sortCertificates([healthy, unknownCertificate]);
     render(<Graveyard result={{ ...timedOut, certificates }} />);
 
-    const graves = within(screen.getByRole("region", { name: "Dependencies" })).getAllByRole("button");
+    // Healthy Graves are collapsed by default: the unknown Grave is visible and
+    // the toggle counts the hidden healthy one.
+    const region = within(screen.getByRole("region", { name: "Dependencies" }));
+    expect(region.getByRole("button", { name: /^next, / })).toBeVisible();
+    const toggle = region.getByRole("button", { name: "1 healthy, show all" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(region.queryByRole("button", { name: /^zod, / })).not.toBeInTheDocument();
+
+    await user.click(toggle);
+
+    const graves = region
+      .getAllByRole("button")
+      .filter((button) => button !== toggle);
     expect(graves.map((grave) => grave.getAttribute("aria-label"))).toEqual([
       "next, Unknown - data unavailable",
       "zod, Healthy",

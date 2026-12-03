@@ -432,3 +432,174 @@ describe("ScanForm", () => {
     });
   });
 });
+
+describe("ScanForm Loading_Indicator", () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  function exampleButton(): HTMLElement {
+    return screen.getByRole("button", { name: "Try a haunted example" });
+  }
+
+  function counter(): HTMLElement | null {
+    return document.querySelector<HTMLElement>("[data-elapsed]");
+  }
+
+  function startExampleScan() {
+    act(() => {
+      exampleButton().click();
+    });
+  }
+
+  async function tick(ms: number): Promise<void> {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  }
+
+  it("shows the counter at 0 s when a scan starts and 3 s after 3 seconds (12.1, 12.2)", async () => {
+    vi.useFakeTimers();
+    const pending = deferred<ScanOutcome>();
+    render(<ScanForm onResult={() => {}} scan={() => pending.promise} />);
+    expect(counter()).toBeNull();
+
+    startExampleScan();
+    expect(counter()).not.toBeNull();
+    expect(counter()).toHaveTextContent(/(^|\s)0 s$/);
+
+    await tick(1000);
+    expect(counter()).toHaveTextContent(/(^|\s)1 s$/);
+    await tick(2000);
+    expect(counter()).toHaveTextContent(/(^|\s)3 s$/);
+
+    await act(async () => {
+      pending.resolve({ ok: true, result: EMPTY_RESULT });
+    });
+  });
+
+  it("keeps the counter out of the status region, which holds only PROGRESS_TEXT (12.1, 12.3)", async () => {
+    vi.useFakeTimers();
+    const pending = deferred<ScanOutcome>();
+    render(<ScanForm onResult={() => {}} scan={() => pending.promise} />);
+
+    startExampleScan();
+    await tick(3000);
+
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe(PROGRESS_TEXT);
+    expect(status.textContent).not.toMatch(/\d+ s\b/);
+    expect(status).not.toContainElement(counter());
+
+    await act(async () => {
+      pending.resolve({ ok: true, result: EMPTY_RESULT });
+    });
+  });
+
+  it("removes the counter and clears every timer after the scan resolves (12.4)", async () => {
+    vi.useFakeTimers();
+    const pending = deferred<ScanOutcome>();
+    render(<ScanForm onResult={() => {}} scan={() => pending.promise} />);
+
+    startExampleScan();
+    await tick(2000);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+    await act(async () => {
+      pending.resolve({ ok: true, result: EMPTY_RESULT });
+    });
+
+    expect(counter()).toBeNull();
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("removes the counter and clears every timer after the scan fails (12.4)", async () => {
+    vi.useFakeTimers();
+    const pending = deferred<ScanOutcome>();
+    render(<ScanForm onResult={() => {}} scan={() => pending.promise} />);
+
+    startExampleScan();
+    await tick(2000);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+    await act(async () => {
+      pending.resolve({ ok: false, status: 500, message: "Boom" });
+    });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Boom");
+    expect(counter()).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("clears every timer when the form unmounts during a pending scan (12.5)", async () => {
+    vi.useFakeTimers();
+    const pending = deferred<ScanOutcome>();
+    const { unmount } = render(<ScanForm onResult={() => {}} scan={() => pending.promise} />);
+
+    startExampleScan();
+    await tick(2000);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+
+    unmount();
+
+    expect(vi.getTimerCount()).toBe(0);
+    pending.resolve({ ok: true, result: EMPTY_RESULT });
+  });
+
+  it("restarts the counter at 0 s when a second scan starts (12.6)", async () => {
+    vi.useFakeTimers();
+    const first = deferred<ScanOutcome>();
+    const second = deferred<ScanOutcome>();
+    const scan = vi.fn<ScanFn>().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    render(<ScanForm onResult={() => {}} scan={scan} />);
+
+    startExampleScan();
+    await tick(5000);
+    expect(counter()).toHaveTextContent(/(^|\s)5 s$/);
+
+    await act(async () => {
+      first.resolve({ ok: true, result: EMPTY_RESULT });
+    });
+    expect(counter()).toBeNull();
+
+    startExampleScan();
+    expect(scan).toHaveBeenCalledTimes(2);
+    expect(counter()).toHaveTextContent(/(^|\s)0 s$/);
+
+    await tick(1000);
+    expect(counter()).toHaveTextContent(/(^|\s)1 s$/);
+
+    await act(async () => {
+      second.resolve({ ok: true, result: EMPTY_RESULT });
+    });
+  });
+
+  it("renders a decorative shovel whose animation applies only under motion-safe (12.1, 12.7)", async () => {
+    vi.useFakeTimers();
+    const pending = deferred<ScanOutcome>();
+    const { container } = render(<ScanForm onResult={() => {}} scan={() => pending.promise} />);
+    expect(container.querySelector("svg[aria-hidden='true']")).toBeNull();
+
+    startExampleScan();
+
+    const shovel = container.querySelector("svg[aria-hidden='true']");
+    expect(shovel).not.toBeNull();
+    expect(shovel).toHaveAttribute("focusable", "false");
+
+    const classTokens = Array.from(shovel!.querySelectorAll("[class]")).flatMap((el) =>
+      (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean),
+    );
+    const animationTokens = classTokens.filter((token) => /animate-/.test(token));
+    expect(animationTokens.length).toBeGreaterThan(0);
+    for (const token of animationTokens) {
+      expect(token.startsWith("motion-safe:")).toBe(true);
+    }
+    expect(shovel!.getAttribute("class") ?? "").not.toMatch(/animate-/);
+
+    await act(async () => {
+      pending.resolve({ ok: true, result: EMPTY_RESULT });
+    });
+  });
+});

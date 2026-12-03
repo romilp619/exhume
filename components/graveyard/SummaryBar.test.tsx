@@ -41,6 +41,8 @@ describe("SummaryBar", () => {
     expect(term.tagName).toBe("DT");
     expect(term.nextElementSibling?.tagName).toBe("DD");
     expect(valueOf("Unknown (data unavailable)")).toBe("3");
+    expect(term.closest('[data-summary="secondary"]')).not.toBeNull();
+    expect(term.closest('[data-summary="main"]')).toBeNull();
   });
 
   it("does not fold unknown into the other counts", () => {
@@ -56,6 +58,71 @@ describe("SummaryBar", () => {
     const { rerender } = render(<SummaryBar summary={makeSummary({ unknown: 1 })} />);
     expect(screen.queryByText("Unscanned")).toBeNull();
     rerender(<SummaryBar summary={makeSummary({ unknown: 1, unscanned: 2 })} />);
+    const term = screen.getByText("Unscanned");
+    expect(term.tagName).toBe("DT");
+    expect(term.nextElementSibling?.tagName).toBe("DD");
     expect(valueOf("Unscanned")).toBe("2");
+    expect(term.closest('[data-summary="secondary"]')).not.toBeNull();
+    expect(term.closest('[data-summary="main"]')).toBeNull();
+  });
+});
+
+describe("SummaryBar layout", () => {
+  it("lays the main stats out in two columns, and five columns at Desktop_Width", () => {
+    const { container } = render(<SummaryBar summary={makeSummary()} />);
+    const main = container.querySelector('dl[data-summary="main"]');
+    expect(main).not.toBeNull();
+    expect(main?.classList.contains("grid")).toBe(true);
+    expect(main?.classList.contains("grid-cols-2")).toBe(true);
+    expect(main?.classList.contains("lg:grid-cols-5")).toBe(true);
+  });
+
+  it("renders the main stats in the required order", () => {
+    const { container } = render(<SummaryBar summary={makeSummary()} />);
+    const labels = Array.from(
+      container.querySelectorAll('dl[data-summary="main"] dt'),
+      (term) => term.textContent,
+    );
+    expect(labels).toEqual(["Dependencies", "Dead", "At risk", "Revived", "Vulnerabilities"]);
+  });
+
+  it("renders the secondary chips with text-xs", () => {
+    const { container } = render(
+      <SummaryBar summary={makeSummary({ unknown: 2, unscanned: 1 })} />,
+    );
+    const secondary = container.querySelector('dl[data-summary="secondary"]');
+    expect(secondary?.classList.contains("text-xs")).toBe(true);
+    for (const label of ["Unknown (data unavailable)", "Unscanned"]) {
+      const chip = screen.getByText(label).parentElement;
+      expect(chip?.classList.contains("text-xs")).toBe(true);
+    }
+  });
+
+  it("marks Dead and Revived with data-emphasis and an aria-hidden icon, keeping the dt text", () => {
+    const { container } = render(<SummaryBar summary={makeSummary()} />);
+    const cases = [
+      { label: "Dead", emphasis: "dead" },
+      { label: "Revived", emphasis: "revived" },
+    ];
+    for (const { label, emphasis } of cases) {
+      const term = screen.getByText(label);
+      expect(term.tagName).toBe("DT");
+      expect(term.textContent).toBe(label);
+      expect(term.parentElement?.getAttribute("data-emphasis")).toBe(emphasis);
+      const icon = term.querySelector("svg");
+      expect(icon).not.toBeNull();
+      expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    }
+    const emphasized = container.querySelectorAll("[data-emphasis]");
+    expect(emphasized).toHaveLength(2);
+  });
+
+  it("gives the other main stats no emphasis marker or icon", () => {
+    render(<SummaryBar summary={makeSummary()} />);
+    for (const label of ["Dependencies", "At risk", "Vulnerabilities"]) {
+      const term = screen.getByText(label);
+      expect(term.parentElement?.hasAttribute("data-emphasis")).toBe(false);
+      expect(term.querySelector("svg")).toBeNull();
+    }
   });
 });

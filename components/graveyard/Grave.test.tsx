@@ -295,6 +295,122 @@ describe("Grave", () => {
   });
 });
 
+describe("Grave visuals per state (moonlit graveyard)", () => {
+  const states = ["dead", "at-risk", "revived", "unknown", "healthy"] as const;
+
+  /** Certificate whose verdict matches the state; `revived` is a dead package brought back. */
+  function certificateFor(state: (typeof states)[number], name = "left-pad"): DeathCertificate {
+    return makeCertificate({ name, verdict: state === "revived" ? "dead" : state });
+  }
+
+  function visualTexts(button: HTMLElement): string[] {
+    return Array.from(button.querySelectorAll("svg text")).map((node) => node.textContent ?? "");
+  }
+
+  it.each(states)("renders one decorative visual with data-visual=%s", (state) => {
+    render(
+      <Grave certificate={certificateFor(state)} graveState={state} onSelect={() => {}} />,
+    );
+    const button = screen.getByRole("button");
+    const visuals = button.querySelectorAll("[data-visual]");
+    expect(visuals).toHaveLength(1);
+    expect(visuals[0]).toHaveAttribute("data-visual", state);
+    expect(visuals[0]).toHaveAttribute("aria-hidden", "true");
+    expect(visuals[0]).toHaveAttribute("focusable", "false");
+  });
+
+  describe("dead headstone", () => {
+    it("is engraved with RIP and the package name", () => {
+      render(<Grave certificate={certificateFor("dead", "left-pad")} onSelect={() => {}} />);
+      const texts = visualTexts(screen.getByRole("button"));
+      expect(texts).toContain("RIP");
+      expect(texts).toContain("left-pad");
+    });
+
+    it("shortens a long name on the engraving and keeps the full name as text", () => {
+      const name = "a-very-long-package-name-that-cannot-fit";
+      render(<Grave certificate={certificateFor("dead", name)} onSelect={() => {}} />);
+      const button = screen.getByRole("button");
+      const texts = visualTexts(button);
+      const engraved = texts.find((text) => text !== "RIP");
+      expect(engraved).toBeDefined();
+      expect(engraved).toContain("…");
+      expect(engraved).not.toBe(name);
+      expect(name.startsWith((engraved ?? "").replace("…", ""))).toBe(true);
+      expect(screen.getByText(name)).toBeVisible();
+      expect(button).toHaveAccessibleName(`${name}, Dead`);
+    });
+  });
+
+  it("draws the at-risk visual with its own data-visual marker and shapes", () => {
+    render(<Grave certificate={certificateFor("at-risk")} onSelect={() => {}} />);
+    const svg = screen.getByRole("button").querySelector("svg");
+    expect(svg).toHaveAttribute("data-visual", "at-risk");
+    expect(svg?.querySelector("path")).not.toBeNull();
+  });
+
+  it("uses stroke-dasharray in the unknown visual", () => {
+    render(<Grave certificate={certificateFor("unknown")} onSelect={() => {}} />);
+    const svg = screen.getByRole("button").querySelector('svg[data-visual="unknown"]');
+    expect(svg).not.toBeNull();
+    expect(svg?.querySelector("[stroke-dasharray]")).not.toBeNull();
+  });
+
+  it("uses the smaller h-10 size and a low-contrast border for healthy", () => {
+    render(<Grave certificate={certificateFor("healthy")} onSelect={() => {}} />);
+    const button = screen.getByRole("button");
+    const svg = button.querySelector('svg[data-visual="healthy"]');
+    expect(svg).not.toBeNull();
+    expect(svg?.getAttribute("class")).toContain("h-10");
+    expect(svg?.getAttribute("class")).not.toContain("h-16");
+    expect(button.className).toContain("border-emerald-900/50");
+    expect(button.className).toContain("p-2");
+  });
+
+  it("uses the larger h-16 size for the other states", () => {
+    for (const state of ["dead", "at-risk", "unknown"] as const) {
+      const { unmount } = render(
+        <Grave certificate={certificateFor(state)} onSelect={() => {}} />,
+      );
+      const svg = screen.getByRole("button").querySelector("svg");
+      expect(svg?.getAttribute("class")).toContain("h-16");
+      unmount();
+    }
+  });
+
+  describe("revived button", () => {
+    it("rises only under motion-safe and is not disabled", () => {
+      render(<Grave certificate={certificateFor("revived")} graveState="revived" onSelect={() => {}} />);
+      const button = screen.getByRole("button");
+      const classes = button.className.split(/\s+/);
+      expect(classes).toContain("motion-safe:animate-grave-rise");
+      // No unprefixed animation class, so reduced motion shows the final state.
+      expect(classes).not.toContain("animate-grave-rise");
+      // Static glow shows regardless of motion preference.
+      expect(button.className).toContain("shadow-[0_0_24px_rgba(74,222,128,0.35)]");
+      expect(button).toBeEnabled();
+      expect(button).not.toHaveAttribute("disabled");
+      expect(classes).not.toContain("pointer-events-none");
+    });
+
+    it("shows a sprout visual and the Resurrection available badge", () => {
+      render(<Grave certificate={certificateFor("revived")} graveState="revived" onSelect={() => {}} />);
+      const button = screen.getByRole("button");
+      expect(button.querySelector('svg[data-visual="revived"]')).not.toBeNull();
+      expect(button.querySelector("[data-glow]")).not.toBeNull();
+      expect(button).toHaveTextContent("Resurrection available");
+    });
+
+    it("stays activatable right after render", async () => {
+      const user = userEvent.setup();
+      const onSelect = vi.fn();
+      render(<Grave certificate={certificateFor("revived")} graveState="revived" onSelect={onSelect} />);
+      await user.click(screen.getByRole("button"));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+  });
+});
+
 describe("Grave with verdict unknown (bug condition exploration)", () => {
   // `Verdict` does not include "unknown" on unfixed code. Widening through
   // `string` keeps this file type-checking before and after the fix.
