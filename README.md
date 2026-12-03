@@ -2,14 +2,17 @@
 
 **Find the dead packages in your dependencies. Resurrect them, with proof.**
 
-
-
+<img width="1500" height="1000" alt="thumbnail" src="https://github.com/user-attachments/assets/aa5079ae-c8f7-4490-b2c6-b728b2e5ecb1" />
 
 - Demo video: https://youtu.be/9sDmvvTjdRk
 
-![Exhume scan results, shown as a graveyard](docs/screenshot.png)
+<img width="2560" height="1440" alt="02-haunted-graveyard" src="https://github.com/user-attachments/assets/0a447552-8efa-49c9-9f91-da6046c57747" />
 
-*Screenshot: TODO (save it as `docs/screenshot.png`).*
+*The haunted example: 15 dependencies, 6 dead, 2 revived.*
+
+<img width="2560" height="1440" alt="05-real-scan-winston-mongodb" src="https://github.com/user-attachments/assets/6bf24d59-0112-4a31-838c-86380b0a8580" />
+
+*A real scan of winston-mongodb: ip shows as Revived.*
 
 ## The problem
 
