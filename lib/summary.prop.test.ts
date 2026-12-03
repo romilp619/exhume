@@ -1,7 +1,8 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { buildSummary, collectDataGaps } from "@/lib/summary";
+import { buildSummary, collectDataGaps, sortCertificates } from "@/lib/summary";
+import { VERDICT_RANK } from "@/lib/types";
 import type {
   DataGap,
   DeathCertificate,
@@ -37,7 +38,12 @@ export const arbSources: fc.Arbitrary<Record<SourceName, SourceStatus>> = fc.rec
   github: arbSourceStatus,
 });
 
-const arbVerdict: fc.Arbitrary<Verdict> = fc.constantFrom<Verdict>("dead", "at-risk", "healthy");
+const arbVerdict: fc.Arbitrary<Verdict> = fc.constantFrom<Verdict>(
+  "dead",
+  "at-risk",
+  "unknown",
+  "healthy",
+);
 
 const arbVulnerability: fc.Arbitrary<VulnerabilityRecord> = fc.record({
   id: fc.string({ minLength: 1, maxLength: 12 }),
@@ -146,12 +152,15 @@ describe("summary properties", () => {
       fc.property(arbCertificates, arbUnscanned, (certificates, unscanned) => {
         const summary = buildSummary(certificates, unscanned);
 
-        // The three verdict counts sum to the number of certificates.
-        expect(summary.dead + summary.atRisk + summary.healthy).toBe(certificates.length);
+        // The four verdict counts sum to the number of certificates.
+        expect(summary.dead + summary.atRisk + summary.unknown + summary.healthy).toBe(
+          certificates.length,
+        );
 
         // Each count matches an independent tally of its verdict.
         expect(summary.dead).toBe(certificates.filter((c) => c.verdict === "dead").length);
         expect(summary.atRisk).toBe(certificates.filter((c) => c.verdict === "at-risk").length);
+        expect(summary.unknown).toBe(certificates.filter((c) => c.verdict === "unknown").length);
         expect(summary.healthy).toBe(certificates.filter((c) => c.verdict === "healthy").length);
 
         // Unscanned dependencies never leak into the verdict counts.
@@ -184,9 +193,9 @@ describe("summary properties", () => {
         expect(summary.unscanned).toBe(unscanned.length);
 
         // Equivalent partition form: scanned verdicts plus unscanned make up the total.
-        expect(summary.dead + summary.atRisk + summary.healthy + summary.unscanned).toBe(
-          summary.totalDependencies,
-        );
+        expect(
+          summary.dead + summary.atRisk + summary.unknown + summary.healthy + summary.unscanned,
+        ).toBe(summary.totalDependencies);
       }),
       { numRuns: NUM_RUNS },
     );
@@ -229,4 +238,57 @@ describe("summary properties", () => {
       { numRuns: NUM_RUNS },
     );
   });
-});
+
+  // Feature: unknown-verdict-and-client-timeout, Property 6: The summary counts unknown separately
+  it("Property 6: each certificate lands in exactly one count and sorting follows the verdict rank", () => {
+    // **Validates: Requirements 2.4, 2.5, 2.10, 3.4**
+    const arbUnscanned: fc.Arbitrary<UnscannedDependency[]> = fc.array(
+      fc.record({
+        name: fc.stringMatching(/^[a-z][a-z0-9-]{0,15}$/),
+        kinds: arbKinds,
+        reason: fc.string({ minLength: 1, maxLength: 30 }),
+      }),
+      { maxLength: 10 },
+    );
+    let unknownSeen = 0;
+
+    fc.assert(
+      fc.property(arbCertificates, arbUnscanned, (certificates, unscanned) => {
+        const summary = buildSummary(certificates, unscanned);
+        const unknownCount = certificates.filter((c) => c.verdict === "unknown").length;
+        unknownSeen += unknownCount;
+
+        // summary.unknown is exactly the number of unknown certificates.
+        expect(summary.unknown).toBe(unknownCount);
+        // Counts plus unscanned equal the total, so no certificate is counted twice or dropped.
+        expect(
+          summary.dead + summary.atRisk + summary.unknown + summary.healthy + summary.unscanned,
+        ).toBe(summary.totalDependencies);
+        expect(summary.totalDependencies).toBe(certificates.length + unscanned.length);
+
+        // sortCertificates returns a permutation of its input without mutating it.
+        const before = [...certificates];
+        const sorted = sortCertificates(certificates);
+        expect(certificates).toEqual(before);
+        expect(sorted).toHaveLength(certificates.length);
+        const key = (c: DeathCertificate): string => JSON.stringify(c);
+        expect(sorted.map(key).sort()).toEqual(certificates.map(key).sort());
+
+        // Adjacent pairs never go against the verdict rank (dead, at-risk, unknown, healthy),
+        // then Dead_Score descending.
+        for (let i = 1; i < sorted.length; i++) {
+          const prev = sorted[i - 1];
+          const next = sorted[i];
+          if (prev === undefined || next === undefined) continue;
+          expect(VERDICT_RANK[prev.verdict]).toBeGreaterThanOrEqual(VERDICT_RANK[next.verdict]);
+          if (prev.verdict === next.verdict) {
+            expect(prev.deadScore).toBeGreaterThanOrEqual(next.deadScore);
+          }
+        }
+      }),
+      { numRuns: NUM_RUNS },
+    );
+
+    // The unknown verdict was exercised.
+    expect(unknownSeen).toBeGreaterThan(0);
+  });});

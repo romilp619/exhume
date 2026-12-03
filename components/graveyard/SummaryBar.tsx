@@ -31,6 +31,9 @@ export function SummaryBar({ summary }: SummaryBarProps) {
         <Stat label="Dependencies" value={String(summary.totalDependencies)} />
         <Stat label="Dead" value={String(summary.dead)} />
         <Stat label="At risk" value={String(summary.atRisk)} />
+        {summary.unknown > 0 ? (
+          <Stat label="Unknown (data unavailable)" value={String(summary.unknown)} />
+        ) : null}
         <Stat label="Revived" value={String(summary.revived)} />
         <Stat
           label="Vulnerabilities"

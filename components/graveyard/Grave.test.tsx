@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DeathCertificate, SourceName, SourceStatus, Verdict } from "@/lib/types";
 import { Grave, VERDICT_LABEL } from "./Grave";
+import { UndisturbedGround } from "./UndisturbedGround";
 
 afterEach(() => {
   cleanup();
@@ -47,6 +48,7 @@ describe("Grave", () => {
     const cases: Array<{ verdict: Verdict; label: string }> = [
       { verdict: "dead", label: "Dead" },
       { verdict: "at-risk", label: "At risk" },
+      { verdict: "unknown", label: "Unknown - data unavailable" },
       { verdict: "healthy", label: "Healthy" },
     ];
 
@@ -68,11 +70,18 @@ describe("Grave", () => {
         unmount();
         return html;
       });
-      expect(new Set(markup).size).toBe(3);
+      // Four verdicts since the `unknown` verdict was added (was 3).
+      expect(new Set(markup).size).toBe(4);
     });
 
     it("exposes plain-text verdict labels", () => {
-      expect(VERDICT_LABEL).toEqual({ dead: "Dead", "at-risk": "At risk", healthy: "Healthy" });
+      // `unknown` added with the new verdict.
+      expect(VERDICT_LABEL).toEqual({
+        dead: "Dead",
+        "at-risk": "At risk",
+        unknown: "Unknown - data unavailable",
+        healthy: "Healthy",
+      });
     });
   });
 
@@ -283,5 +292,131 @@ describe("Grave", () => {
       const id = screen.getByRole("button").getAttribute("aria-describedby") ?? "";
       expect(id).not.toMatch(/[<>\s"']/);
     });
+  });
+});
+
+describe("Grave with verdict unknown (bug condition exploration)", () => {
+  // `Verdict` does not include "unknown" on unfixed code. Widening through
+  // `string` keeps this file type-checking before and after the fix.
+  const UNKNOWN_VERDICT = "unknown" as string as Verdict;
+  const UNKNOWN_LABEL = "Unknown - data unavailable";
+  const REASON = "npm registry metadata is unavailable because the request timed out";
+
+  function unknownCertificate(): DeathCertificate {
+    return makeCertificate({
+      verdict: UNKNOWN_VERDICT,
+      verdictReason: REASON,
+      scoreReasons: [],
+      deadScore: 0,
+      sources: { npm: "timeout", downloads: "ok", osv: "timeout", github: "timeout" },
+    });
+  }
+
+  it("shows the plain-text label and not Healthy", () => {
+    render(<Grave certificate={unknownCertificate()} onSelect={() => {}} />);
+
+    const button = screen.getByRole("button");
+    expect(button).toHaveTextContent(UNKNOWN_LABEL);
+    expect(button).not.toHaveTextContent("Healthy");
+    expect(button).toHaveAccessibleName(`left-pad, ${UNKNOWN_LABEL}`);
+  });
+
+  it("does not render the undisturbed-ground visual", () => {
+    const ground = render(<UndisturbedGround />);
+    const groundMarkup = ground.container.querySelector("svg")?.innerHTML ?? "";
+    ground.unmount();
+    expect(groundMarkup).not.toBe("");
+
+    render(<Grave certificate={unknownCertificate()} onSelect={() => {}} />);
+    const markup = screen.getByRole("button").querySelector("svg")?.innerHTML ?? "";
+
+    expect(markup).not.toBe(groundMarkup);
+  });
+});
+
+describe("Grave with verdict unknown", () => {
+  const REASON = "npm registry metadata is unavailable because the request timed out";
+  const NOT_FOUND_REASON = "Not found on the npm registry (private, removed or misspelled package)";
+
+  function unknownCertificate(overrides: Partial<DeathCertificate> = {}): DeathCertificate {
+    return makeCertificate({
+      name: "next",
+      verdict: "unknown",
+      verdictReason: REASON,
+      scoreReasons: [],
+      deadScore: 0,
+      sources: { npm: "timeout", downloads: "ok", osv: "timeout", github: "timeout" },
+      ...overrides,
+    });
+  }
+
+  it("has the accessible name and plain-text label", () => {
+    render(<Grave certificate={unknownCertificate()} onSelect={() => {}} />);
+    const button = screen.getByRole("button", { name: "next, Unknown - data unavailable" });
+    expect(button).toHaveAttribute("data-verdict", "unknown");
+    expect(button).toHaveTextContent("Unknown - data unavailable");
+    expect(button).not.toHaveTextContent("Healthy");
+  });
+
+  it("shows the verdict reason and describes the button with it", () => {
+    render(<Grave certificate={unknownCertificate()} onSelect={() => {}} />);
+    expect(screen.getByText(REASON)).toBeVisible();
+    expect(screen.getByRole("button")).toHaveAccessibleDescription(REASON);
+  });
+
+  it("shows the exact not_found reason", () => {
+    render(
+      <Grave
+        certificate={unknownCertificate({
+          verdictReason: NOT_FOUND_REASON,
+          sources: {
+            npm: "not_found",
+            downloads: "not_applicable",
+            osv: "not_applicable",
+            github: "not_applicable",
+          },
+        })}
+        onSelect={() => {}}
+      />,
+    );
+    expect(screen.getByText(NOT_FOUND_REASON)).toBeVisible();
+  });
+
+  it("shows 'Dead score unavailable' instead of a number", () => {
+    render(<Grave certificate={unknownCertificate()} onSelect={() => {}} />);
+    const button = screen.getByRole("button");
+    expect(button).toHaveTextContent("Dead score unavailable");
+    expect(button).not.toHaveTextContent("Dead score: 0");
+  });
+
+  it("omits the Incomplete data chip even when sources failed", () => {
+    render(<Grave certificate={unknownCertificate()} onSelect={() => {}} />);
+    expect(screen.queryByText("Incomplete data")).not.toBeInTheDocument();
+  });
+
+  it("renders the grey visual: decorative, dashed, and different from the other graves", () => {
+    const ground = render(<UndisturbedGround />);
+    const groundMarkup = ground.container.querySelector("svg")?.innerHTML ?? "";
+    ground.unmount();
+
+    render(<Grave certificate={unknownCertificate()} onSelect={() => {}} />);
+    const button = screen.getByRole("button");
+    const svg = button.querySelector("svg");
+    expect(svg).not.toBeNull();
+    expect(svg).toHaveAttribute("aria-hidden", "true");
+    expect(svg).toHaveAttribute("focusable", "false");
+    expect(svg?.innerHTML).not.toBe(groundMarkup);
+    expect(svg?.querySelector("[stroke-dasharray]")).not.toBeNull();
+  });
+
+  it("is not conveyed by color alone: the border is dashed", () => {
+    render(<Grave certificate={unknownCertificate()} onSelect={() => {}} />);
+    expect(screen.getByRole("button").className).toContain("border-dashed");
+  });
+
+  it("keeps the revived state untouched for an unknown certificate passed with graveState unknown", () => {
+    render(<Grave certificate={unknownCertificate()} graveState="unknown" onSelect={() => {}} />);
+    expect(screen.getByRole("button")).not.toHaveAttribute("data-grave-state");
+    expect(screen.queryByText("Resurrection available")).not.toBeInTheDocument();
   });
 });

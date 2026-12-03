@@ -16,6 +16,7 @@ import {
   resolvedVersionText,
   signalLabel,
   sourceMessages,
+  unknownReasons,
 } from "./drawer-format";
 
 export type DeathCertificateDrawerProps = {
@@ -134,6 +135,7 @@ export function DeathCertificateDrawer({
   revival,
 }: DeathCertificateDrawerProps) {
   const isRevived = graveState === "revived";
+  const isUnknown = certificate.verdict === "unknown";
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -233,7 +235,7 @@ export function DeathCertificateDrawer({
         <p className="mt-4 text-lg font-semibold">
           Verdict: {VERDICT_LABEL[certificate.verdict]}
           <span className="ml-3 text-sm font-normal text-neutral-300">
-            Dead score {certificate.deadScore} / 100
+            {isUnknown ? "Dead score unavailable" : `Dead score ${certificate.deadScore} / 100`}
           </span>
         </p>
         <p className="mt-1 break-words text-sm">{certificate.verdictReason}</p>
@@ -281,19 +283,31 @@ export function DeathCertificateDrawer({
           <p className="mt-2 text-xs text-neutral-400">Scan date: {formatScanDate(scanTime)}</p>
         </Section>
 
-        <Section title="Why this score">
-          {certificate.scoreReasons.length === 0 ? (
-            <p>No risk signals added to the score</p>
-          ) : (
+        {isUnknown ? (
+          <Section title="Why unknown">
             <ul className="list-disc space-y-1 pl-5">
-              {certificate.scoreReasons.map((reason, index) => (
+              {unknownReasons(certificate).map((reason, index) => (
                 <li key={`${index}-${reason}`} className="break-words">
                   {reason}
                 </li>
               ))}
             </ul>
-          )}
-        </Section>
+          </Section>
+        ) : (
+          <Section title="Why this score">
+            {certificate.scoreReasons.length === 0 ? (
+              <p>No risk signals added to the score</p>
+            ) : (
+              <ul className="list-disc space-y-1 pl-5">
+                {certificate.scoreReasons.map((reason, index) => (
+                  <li key={`${index}-${reason}`} className="break-words">
+                    {reason}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Section>
+        )}
 
         <Section title={`Vulnerabilities (${certificate.vulnerabilities.length})`}>
           {vulnerabilitiesContent(certificate)}

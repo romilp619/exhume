@@ -32,6 +32,7 @@ Output:
     "totalDependencies": 3,
     "dead": 1,
     "atRisk": 0,
+    "unknown": 0,
     "healthy": 0,
     "unscanned": 1,
     "vulnerabilityTotal": 2,
@@ -79,7 +80,21 @@ Output:
 }
 ```
 
-`certificates` keep the order of the scan. `graveState` is `dead`, `at-risk`, `healthy`, or `revived`; it is `revived` when the registry holds an entry for that exact name and resolved version. The five counts `dead + atRisk + healthy + revived + unscanned` add up to `totalDependencies`.
+`certificates` keep the order of the scan. `graveState` is one of five values: `dead`, `at-risk`, `unknown`, `healthy`, or `revived`. It is `revived` when the verdict is `dead` or `at-risk` and the registry holds an entry for that exact name and resolved version. The six counts `dead + atRisk + unknown + healthy + revived + unscanned` add up to `totalDependencies`.
+
+#### Unknown verdict
+
+A dependency gets the verdict `unknown` (and `graveState` `unknown`) when its npm lookup ended as `not_found`, `timeout`, `rate_limited` or `error` and no version resolved. Without npm data there is nothing to check against OSV or GitHub, so the scan cannot call the package healthy. `summary.unknown` counts these dependencies apart from the other verdicts.
+
+- Known evidence still wins. If the signals that did arrive already make the package `dead` or `at-risk`, that verdict is returned, not `unknown`.
+- An `unknown` dependency is never `revived`, even when the registry holds an entry for its name and version.
+- `deadScore` is a lower bound built from the known signals. It is not a health score.
+- A registry 404 gives the exact reason "Not found on the npm registry (private, removed or misspelled package)". The other three causes give a reason that names the npm registry and the cause, for example "npm registry metadata is unavailable because the request timed out, so this dependency could not be assessed".
+
+```json
+{ "name": "my-private-pkg", "verdict": "unknown", "graveState": "unknown", "deadScore": 0,
+  "verdictReason": "Not found on the npm registry (private, removed or misspelled package)" }
+```
 
 ### `death_certificate`
 
@@ -233,7 +248,7 @@ The server works without a token. GitHub then applies its lower anonymous rate l
 - `dataGaps`: `{ source, cause, affectedCount }` for each source (`npm`, `downloads`, `osv`, `github`) that did not answer, with the cause `rate_limited`, `timeout`, `error`, or `not_found`.
 - `notices` (in `scan_manifest`): one plain-text sentence per gap, built by the same function the web app uses, for example "GitHub rate limit reached, archived status and last push date unknown for 2 packages".
 
-An unknown signal counts as zero in the dead score and never satisfies a classification condition, so a gap can hide a dead package but never invents one.
+An unknown signal counts as zero in the dead score and never satisfies a classification condition, so a gap can hide a dead package but never invents one. A dependency with no npm data at all (a failed lookup or a 404) is reported as `unknown` and not `healthy`.
 
 ## Rate limit and deadline
 

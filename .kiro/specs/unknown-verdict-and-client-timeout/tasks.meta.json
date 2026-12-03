@@ -1,0 +1,318 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Write bug condition exploration tests": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273648737
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273659527
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273871580
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273648793
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273872046
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274244653
+      }
+    ],
+    "3.1 Set the client timeout to 60 s": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273648893
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274245077
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274289937
+      }
+    ],
+    "3.2 Tie the client timeout to the server limits in `app/api/scan/limits.test.ts`": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273648955
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274290516
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274343058
+      }
+    ],
+    "3.3 Extend the client timeout tests": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649003
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274343596
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274420159
+      }
+    ],
+    "3.4 Add the `unknown` verdict to the types and make every consumer exhaustive": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649068
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274420612
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274511848
+      }
+    ],
+    "3.5 Classify a failed or empty npm lookup as `unknown` in `lib/scoring/classify.ts`": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649156
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274512093
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274616295
+      }
+    ],
+    "3.6 Wire the gap into `buildCertificate` in `lib/scan.ts`": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649207
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274616879
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274768680
+      }
+    ],
+    "3.7 Test the summary, sort order and Grave_State resolver for `unknown`": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649254
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274768313
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274907849
+      }
+    ],
+    "3.8 Add the strict client parser `isScanResult` and use it in `scan-client`": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649308
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796274908333
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275073319
+      }
+    ],
+    "3.9 Add `unknownReasons` and the Summary_Bar count": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649380
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275073869
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275148756
+      }
+    ],
+    "3.10 Render the grey grave, its label and the drawer": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649456
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275148113
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275484955
+      }
+    ],
+    "3.11 Update MCP `scan_manifest` and `death_certificate`": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649514
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275485429
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275649501
+      }
+    ],
+    "3.12 Update the existing tests that assert the old healthy-with-no-data behavior or the three-verdict sets": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649608
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275650079
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275796386
+      }
+    ],
+    "3.13 Update the steering documents, the MCP README and add the documentation drift test": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649676
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275796863
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275915341
+      }
+    ],
+    "3.14 Verify the bug condition exploration tests now pass": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649752
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275916146
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275944360
+      }
+    ],
+    "3.15 Verify the preservation tests still pass": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649815
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275916657
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275944925
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796273649886
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275948960
+      },
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796276018938
+      }
+    ],
+    "3. Fix for the 30 s client timeout and the failed or empty npm lookup healthy verdict": [
+      {
+        "executionId": "a63063cd-a692-45d7-9342-d72c2f92a6c0",
+        "chatSessionId": "sess_1d331f8c-2277-4308-a2b5-de5915cc1f71",
+        "timestamp": 1796275944985
+      }
+    ]
+  }
+}

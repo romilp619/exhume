@@ -147,6 +147,7 @@ type ScanBody = {
     totalDependencies: number;
     dead: number;
     atRisk: number;
+    unknown: number;
     healthy: number;
     revived: number;
     unscanned: number;
@@ -242,7 +243,10 @@ describe("scan_manifest", () => {
 
     const s = body.summary;
     expect(s).toMatchObject({ totalDependencies: 3, revived: 1, atRisk: 1, unscanned: 1 });
-    expect(s.dead + s.atRisk + s.healthy + s.revived + s.unscanned).toBe(s.totalDependencies);
+    expect(s.unknown).toBe(0);
+    expect(s.dead + s.atRisk + s.unknown + s.healthy + s.revived + s.unscanned).toBe(
+      s.totalDependencies,
+    );
     expect(counting.requests.length).toBeGreaterThan(0);
   });
 
@@ -321,6 +325,64 @@ describe("death_certificate", () => {
     expect(body.certificate.resolvedVersion).toBeNull();
     expect(body.certificate.specifiers).toEqual({ runtime: "^9.0.0" });
     expect(body.revival).toBeNull();
+  });
+});
+
+describe("unknown verdict through the server", () => {
+  const NOT_FOUND_REASON = "Not found on the npm registry (private, removed or misspelled package)";
+  const FAILING_REGISTRY: TransportScript = {
+    "https://registry.npmjs.org/alpha": { status: 503 },
+    "https://api.npmjs.org/downloads/point/last-week/alpha": { status: 200, body: { downloads: 100 } },
+  };
+  const NOT_FOUND_REGISTRY: TransportScript = {
+    "https://registry.npmjs.org/alpha": { status: 404, body: { error: "Not found" } },
+  };
+
+  it("scan_manifest returns unknown for a failing registry, even for a package Exhume has a revival for", async () => {
+    const { call } = await connect(FAILING_REGISTRY);
+    const body = json<ScanBody>(
+      await call("scan_manifest", { manifest: JSON.stringify({ dependencies: { alpha: "2.0.1" } }) }),
+    );
+    expect(body.certificates[0]).toMatchObject({ name: "alpha", verdict: "unknown", graveState: "unknown" });
+    expect(body.summary).toMatchObject({ unknown: 1, healthy: 0, revived: 0 });
+    expect(body.notices).toContain(
+      "npm registry request failed, publish dates, deprecation status, and maintainer count unknown for 1 package",
+    );
+  });
+
+  it("scan_manifest returns unknown with the not_found reason for a registry 404", async () => {
+    const { call } = await connect(NOT_FOUND_REGISTRY);
+    const body = json<ScanBody & { certificates: { verdictReason: string }[] }>(
+      await call("scan_manifest", { manifest: JSON.stringify({ dependencies: { alpha: "2.0.1" } }) }),
+    );
+    expect(body.certificates[0]).toMatchObject({
+      verdict: "unknown",
+      graveState: "unknown",
+      verdictReason: NOT_FOUND_REASON,
+    });
+    expect(body.summary.unknown).toBe(1);
+  });
+
+  it("death_certificate returns unknown for a failing registry and for a registry 404", async () => {
+    const failing = await connect(FAILING_REGISTRY);
+    const failed = json<DeathBody>(
+      await failing.call("death_certificate", { name: "alpha", version: "2.0.1" }),
+    );
+    expect(failed.certificate.verdict).toBe("unknown");
+    expect(failed.graveState).toBe("unknown");
+    // No version resolved, so no revival can match.
+    expect(failed.revival).toBeNull();
+    expect(failed.dataGaps).toContainEqual({ source: "npm", cause: "error", affectedCount: 1 });
+
+    clearCache();
+    const missing = await connect(NOT_FOUND_REGISTRY);
+    const absent = json<DeathBody & { certificate: { verdictReason: string } }>(
+      await missing.call("death_certificate", { name: "alpha", version: "2.0.1" }),
+    );
+    expect(absent.certificate.verdict).toBe("unknown");
+    expect(absent.certificate.verdictReason).toBe(NOT_FOUND_REASON);
+    expect(absent.graveState).toBe("unknown");
+    expect(absent.dataGaps).toContainEqual({ source: "npm", cause: "not_found", affectedCount: 1 });
   });
 });
 

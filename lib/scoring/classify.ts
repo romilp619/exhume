@@ -2,8 +2,11 @@
 // Conditions are evaluated top to bottom and the first match wins, so the dead
 // conditions always take precedence over the at-risk ones (Req 12.10). An unknown
 // signal satisfies no condition that depends on it (Req 12.6).
+// Precedence: dead, then at-risk, then unknown, then healthy. Missing npm data
+// (a metadata gap) replaces only the final healthy fall-through, so known
+// evidence is never hidden and a dependency with no data is never healthy.
 
-import type { RiskSignals, Verdict } from "../types";
+import type { RiskSignals, SourceStatus, Verdict } from "../types";
 
 /** Days without a publish after which an unfixed vulnerability means abandonment. */
 export const STALE_PUBLISH_THRESHOLD_DAYS = 730;
@@ -16,6 +19,44 @@ export type Classification = {
   /** Plain-text description of the condition that produced the verdict. */
   reason: string;
 };
+
+/** Why no npm metadata is available for a dependency. */
+export type MetadataGap = { cause: "not_found" | "timeout" | "rate_limited" | "error" };
+
+/**
+ * Derives the metadata gap from the npm source status and the resolved version.
+ * A resolved version means the lookup succeeded, so there is no gap. `ok` and
+ * `not_applicable` never produce a gap. Pure and total.
+ */
+export function metadataGapOf(
+  npm: SourceStatus,
+  resolvedVersion: string | null,
+): MetadataGap | null {
+  if (resolvedVersion !== null) return null;
+  switch (npm) {
+    case "not_found":
+    case "timeout":
+    case "rate_limited":
+    case "error":
+      return { cause: npm };
+    default:
+      return null;
+  }
+}
+
+const UNKNOWN_REASONS: Record<MetadataGap["cause"], string> = {
+  not_found: "Not found on the npm registry (private, removed or misspelled package)",
+  timeout:
+    "npm registry metadata is unavailable because the request timed out, so this dependency could not be assessed",
+  rate_limited:
+    "npm registry metadata is unavailable because the registry rate limit was reached, so this dependency could not be assessed",
+  error:
+    "npm registry metadata is unavailable because the request failed, so this dependency could not be assessed",
+};
+
+function unknownReason(cause: MetadataGap["cause"]): string {
+  return UNKNOWN_REASONS[cause];
+}
 
 function isKnownTrue(signal: RiskSignals["deprecated"]): boolean {
   return signal.known && signal.value;
@@ -40,11 +81,16 @@ function formatDays(days: number): string {
  * `latestVersion` is used only to fill `<latest>` in the reason text
  * "This version is deprecated, upgrade to <latest>" (Req 12.9). It is never read
  * when choosing the verdict.
+ *
+ * `gap` is non-null when the npm lookup returned no data. It only turns the
+ * final "healthy" result into "unknown"; dead and at-risk conditions that fire
+ * from known signals still win.
  */
 export function classify(
   signals: RiskSignals,
   score: number,
   latestVersion?: string | null,
+  gap?: MetadataGap | null,
 ): Classification {
   // Dead conditions (Req 12.2, 12.3)
   if (isKnownTrue(signals.deprecated)) {
@@ -92,6 +138,10 @@ export function classify(
   }
   if (atRiskReasons.length > 0) {
     return { verdict: "at-risk", reason: atRiskReasons.join("; ") };
+  }
+
+  if (gap) {
+    return { verdict: "unknown", reason: unknownReason(gap.cause) };
   }
 
   return { verdict: "healthy", reason: "No abandonment signals" };

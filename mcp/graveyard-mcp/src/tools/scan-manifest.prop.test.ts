@@ -22,6 +22,7 @@ function toScanResult(certificates: DeathCertificate[]): ScanResult {
       totalDependencies: certificates.length,
       dead: 0,
       atRisk: 0,
+      unknown: 0,
       healthy: 0,
       unscanned: 0,
       vulnerabilityTotal: 0,

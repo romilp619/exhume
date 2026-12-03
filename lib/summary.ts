@@ -8,6 +8,7 @@ import {
   type SourceName,
   type SummaryTotals,
   type UnscannedDependency,
+  type Verdict,
 } from "./types";
 
 const SOURCE_ORDER: readonly SourceName[] = ["npm", "downloads", "osv", "github"];
@@ -21,16 +22,12 @@ export function buildSummary(
   certificates: DeathCertificate[],
   unscanned: UnscannedDependency[],
 ): SummaryTotals {
-  let dead = 0;
-  let atRisk = 0;
-  let healthy = 0;
+  const counts: Record<Verdict, number> = { dead: 0, "at-risk": 0, unknown: 0, healthy: 0 };
   let vulnerabilityTotal = 0;
   let vulnerabilityTotalIsMinimum = false;
 
   for (const certificate of certificates) {
-    if (certificate.verdict === "dead") dead += 1;
-    else if (certificate.verdict === "at-risk") atRisk += 1;
-    else healthy += 1;
+    counts[certificate.verdict] += 1;
 
     vulnerabilityTotal += certificate.vulnerabilities.length;
     if (certificate.sources.osv !== "ok") vulnerabilityTotalIsMinimum = true;
@@ -38,9 +35,10 @@ export function buildSummary(
 
   return {
     totalDependencies: certificates.length + unscanned.length,
-    dead,
-    atRisk,
-    healthy,
+    dead: counts.dead,
+    atRisk: counts["at-risk"],
+    unknown: counts.unknown,
+    healthy: counts.healthy,
     unscanned: unscanned.length,
     vulnerabilityTotal,
     vulnerabilityTotalIsMinimum,

@@ -14,6 +14,17 @@
  * requests to each source on the first scan and on the repeat scan. Nothing is
  * computed from the code under test.
  *
+ * The file records unfixed-code output EXCEPT five hand-edited entries:
+ * `npm-404`, `npm-429`, `npm-500`, `npm-malformed-json` and `npm-network-error`.
+ * On unfixed code these were recorded as `healthy` with "No abandonment
+ * signals", which was the bug (an npm lookup without data read as healthy).
+ * They are no longer observations of unfixed code: they were edited by hand to
+ * encode the new `unknown` verdict and its reason sentences (the exact
+ * not_found sentence for `npm-404`, the rate-limit sentence for `npm-429`, the
+ * "request failed" sentence for the other three). Their sources, request
+ * counts and data gaps are still as recorded. Every other scenario is as
+ * recorded.
+ *
  * `deadlineMs` is fixed to 10_000 and every transport answers at once, so no
  * request comes near its 5 s limit. There is no live network.
  *
@@ -204,9 +215,9 @@ describe("Property 2: manifests of 1 to 30 dependencies match the outputs record
         ],
         "order": [
           "pkg-1:at-risk",
+          "pkg-2:unknown",
           "pkg-0:healthy",
           "pkg-0:healthy",
-          "pkg-2:healthy",
           "pkg-3:healthy",
           "pkg-4:healthy",
         ],
@@ -214,8 +225,9 @@ describe("Property 2: manifests of 1 to 30 dependencies match the outputs record
         "summary": {
           "atRisk": 1,
           "dead": 0,
-          "healthy": 5,
+          "healthy": 4,
           "totalDependencies": 6,
+          "unknown": 1,
           "unscanned": 0,
           "vulnerabilityTotal": 1,
           "vulnerabilityTotalIsMinimum": true,

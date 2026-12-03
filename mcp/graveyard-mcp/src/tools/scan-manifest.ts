@@ -134,7 +134,8 @@ export const SCAN_MANIFEST_DESCRIPTION =
   "Scan npm dependencies for dead or abandoned packages. Pass exactly one of `manifest` " +
   "(the text of a package.json) or `repoUrl` (a public https://github.com/<owner>/<repo> URL). " +
   "Returns a summary, one verdict per dependency with its reasons, vulnerability ids, " +
-  "whether a revived replacement exists, and notices for any data that could not be fetched.";
+  "whether a revived replacement exists, and notices for any data that could not be fetched. " +
+  "A dependency whose npm lookup failed or returned 404 is reported as `unknown`, never `healthy`.";
 
 const EMPTY_REGISTRY: RevivedRegistry = { entries: [] };
 

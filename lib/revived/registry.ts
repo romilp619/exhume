@@ -397,13 +397,14 @@ export function matchRevival(
 }
 
 /**
- * The Grave_State_Resolver. Returns `revived` exactly when the verdict is not
- * `healthy` and the matcher found an entry (Req 13.4, 13.8); otherwise returns
- * the verdict unchanged (Req 13.5, 13.6). Total over its inputs (Req 13.7).
+ * The Grave_State_Resolver. Returns `revived` exactly when the verdict is
+ * `dead` or `at-risk` and the matcher found an entry (Req 13.4, 13.8);
+ * otherwise returns the verdict unchanged (Req 13.5, 13.6), so `unknown` and
+ * `healthy` are never revived. Total over its inputs (Req 13.7).
  * It reads only the verdict, so a Death_Certificate's verdict, dead score, and
  * score reasons stay unchanged (Req 13.9). Pure (Req 13.10).
  */
 export function resolveGraveState(verdict: Verdict, match: RevivalEntry | null): GraveState {
-  if (verdict !== "healthy" && match !== null) return "revived";
+  if ((verdict === "dead" || verdict === "at-risk") && match !== null) return "revived";
   return verdict;
 }

@@ -32,6 +32,7 @@ export const VERDICT_LABEL: Record<Verdict, string> = {
   dead: "Dead",
   "at-risk": "At risk",
   healthy: "Healthy",
+  unknown: "Unknown - data unavailable",
 };
 
 /** Fields that become unknown when a source does not return data. */
@@ -116,6 +117,27 @@ export function sourceMessages(sources: DeathCertificate["sources"]): string[] {
   }
   if (sources.github === "not_found") messages.push("Source repository not found on GitHub");
   return messages;
+}
+
+const NPM_DEPENDENT_CHECKS_REASON =
+  "Vulnerability, archive and maintenance checks depend on the npm result, so they could not run";
+
+/**
+ * Reasons listed under "Why unknown" for an unknown certificate. First the
+ * verdict reason, then (only when the npm lookup failed and OSV or GitHub did
+ * not return data) why the other checks could not run, then the score reasons
+ * from partial signals that did arrive. A `not_found` package gets no second
+ * item: the verdict reason already says nothing is published under the name.
+ */
+export function unknownReasons(certificate: DeathCertificate): string[] {
+  const { sources } = certificate;
+  const reasons = [certificate.verdictReason];
+  const npmFailed =
+    sources.npm === "timeout" || sources.npm === "rate_limited" || sources.npm === "error";
+  if (npmFailed && sources.osv !== "ok" && sources.github !== "ok") {
+    reasons.push(NPM_DEPENDENT_CHECKS_REASON);
+  }
+  return [...reasons, ...certificate.scoreReasons];
 }
 
 /** The declared specifier used for "No published version matches" (runtime first, Req 6.5). */

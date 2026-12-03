@@ -514,6 +514,7 @@ export const arbRevivedRegistry: fc.Arbitrary<RevivedRegistry> = fc
 export const arbVerdict: fc.Arbitrary<Verdict> = fc.constantFrom<Verdict>(
   "dead",
   "at-risk",
+  "unknown",
   "healthy",
 );
 

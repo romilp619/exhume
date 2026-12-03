@@ -80,7 +80,7 @@ export type RevivalEntry = {
   crew: CrewContribution[]; testedAt: string; gitCommit: string;
 };
 export type RevivedRegistry = { entries: RevivalEntry[] };  // ordered by package name, code-point order
-export type GraveState = "dead" | "at-risk" | "healthy" | "revived";
+export type GraveState = "dead" | "at-risk" | "unknown" | "healthy" | "revived";
 
 // ---------------------------------------------------------------------------
 // Install snippet (Req 17)

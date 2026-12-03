@@ -131,7 +131,11 @@ describe("runScan smoke", () => {
 
     expect(result.summary.totalDependencies).toBe(5);
     expect(result.summary.unscanned).toBe(1);
-    expect(result.summary.dead + result.summary.atRisk + result.summary.healthy).toBe(4);
+    // `gone` is a registry 404, so it is `unknown` and not `healthy`.
+    expect(result.summary.dead + result.summary.atRisk + result.summary.unknown + result.summary.healthy).toBe(4);
+    expect(result.summary.unknown).toBe(1);
+    expect(gone.verdict).toBe("unknown");
+    expect(gone.verdictReason).toBe("Not found on the npm registry (private, removed or misspelled package)");
     expect(result.dataGaps).toContainEqual({ source: "npm", cause: "not_found", affectedCount: 1 });
     // Certificates arrive sorted: dead first.
     expect(result.certificates[0]!.verdict).toBe("dead");

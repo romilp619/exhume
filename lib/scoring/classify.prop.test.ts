@@ -30,6 +30,7 @@ const VERDICTS: readonly Verdict[] = ["dead", "at-risk", "healthy"];
 const REASON_CONDITIONS: Record<Verdict, RegExp> = {
   dead: /deprecated|archived|Dead score|Unfixed vulnerability/,
   "at-risk": /deprecated, upgrade to|Dead score|vulnerabilit/,
+  unknown: /npm registry/,
   healthy: /No abandonment signals/,
 };
 

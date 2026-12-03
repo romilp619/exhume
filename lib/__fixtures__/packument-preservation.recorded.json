@@ -391,8 +391,8 @@
         "weeklyDownloads",
         "maintainerCount"
       ],
-      "verdict": "healthy",
-      "verdictReason": "No abandonment signals",
+      "verdict": "unknown",
+      "verdictReason": "Not found on the npm registry (private, removed or misspelled package)",
       "sources": {
         "npm": "not_found",
         "downloads": "not_applicable",
@@ -449,8 +449,8 @@
         "daysSincePush",
         "maintainerCount"
       ],
-      "verdict": "healthy",
-      "verdictReason": "No abandonment signals",
+      "verdict": "unknown",
+      "verdictReason": "npm registry metadata is unavailable because the registry rate limit was reached, so this dependency could not be assessed",
       "sources": {
         "npm": "rate_limited",
         "downloads": "ok",
@@ -507,8 +507,8 @@
         "daysSincePush",
         "maintainerCount"
       ],
-      "verdict": "healthy",
-      "verdictReason": "No abandonment signals",
+      "verdict": "unknown",
+      "verdictReason": "npm registry metadata is unavailable because the request failed, so this dependency could not be assessed",
       "sources": {
         "npm": "error",
         "downloads": "ok",
@@ -565,8 +565,8 @@
         "daysSincePush",
         "maintainerCount"
       ],
-      "verdict": "healthy",
-      "verdictReason": "No abandonment signals",
+      "verdict": "unknown",
+      "verdictReason": "npm registry metadata is unavailable because the request failed, so this dependency could not be assessed",
       "sources": {
         "npm": "error",
         "downloads": "ok",
@@ -623,8 +623,8 @@
         "daysSincePush",
         "maintainerCount"
       ],
-      "verdict": "healthy",
-      "verdictReason": "No abandonment signals",
+      "verdict": "unknown",
+      "verdictReason": "npm registry metadata is unavailable because the request failed, so this dependency could not be assessed",
       "sources": {
         "npm": "error",
         "downloads": "ok",

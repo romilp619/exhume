@@ -86,8 +86,9 @@ export const DEATH_CERTIFICATE_DESCRIPTION =
   "Scan one npm package at a version, range, or dist-tag and return its full death certificate: " +
   "verdict, dead score and reasons, every known vulnerability (id, severity, summary, fixed " +
   "version), deprecation and archive status, the grave state, the matching Exhume revival if " +
-  "any, and which data sources were incomplete. Makes network requests and shares a rate limit " +
-  "with scan_manifest.";
+  "any, and which data sources were incomplete. `verdict` and `graveState` can be `unknown` when " +
+  "the npm lookup failed or the package was not found; `deadScore` is then not a health score. " +
+  "Makes network requests and shares a rate limit with scan_manifest.";
 
 /** Registers `death_certificate`. A null `ctx.registry` is treated as an empty registry. */
 export function register(server: McpServer, ctx: ToolContext): void {

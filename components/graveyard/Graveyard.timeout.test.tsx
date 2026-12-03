@@ -19,7 +19,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ClientBundle } from "@/lib/clients/bundle";
 import { SCAN_DEADLINE_MS } from "@/lib/manifest-pipeline";
 import { runScan } from "@/lib/scan";
-import type { Fetched, ScanResult } from "@/lib/types";
+import { sortCertificates } from "@/lib/summary";
+import type { DeathCertificate, Fetched, ScanResult } from "@/lib/types";
 
 import { Graveyard } from "./Graveyard";
 
@@ -67,11 +68,15 @@ describe("Graveyard with a timed-out dependency", () => {
     expect(certificates[0]?.weeklyDownloads).toBeNull();
   });
 
-  it("labels the Grave as incomplete and states the timeout in the notices", async () => {
+  it("labels the Grave as unknown and states the timeout in the notices", async () => {
     render(<Graveyard result={await timedOutResult()} />);
 
+    // Changed for the `unknown` verdict: the Grave now carries the plain-text label
+    // "Unknown - data unavailable", which replaces the "Incomplete data" chip.
     const grave = within(screen.getByRole("region", { name: "Dependencies" })).getByRole("button");
-    expect(within(grave).getByText("Incomplete data")).toBeVisible();
+    expect(grave).toHaveAccessibleName("next, Unknown - data unavailable");
+    expect(within(grave).getByText("Unknown - data unavailable")).toBeVisible();
+    expect(within(grave).queryByText("Incomplete data")).not.toBeInTheDocument();
 
     const notices = within(screen.getByRole("status", { name: "Partial data notices" }));
     expect(notices.getByText(/^npm registry did not respond in time, .* unknown for 1 package$/)).toBeVisible();
@@ -110,5 +115,36 @@ describe("Graveyard with a timed-out dependency", () => {
       view.getByRole("heading", { name: "Not checked" }).closest("section") as HTMLElement,
     );
     expect(notChecked.getAllByRole("listitem").length).toBeGreaterThan(0);
+  });
+
+  it("lists the unknown Grave before a healthy Grave", async () => {
+    const timedOut = await timedOutResult();
+    const unknownCertificate = timedOut.certificates[0];
+    if (unknownCertificate === undefined) throw new Error("expected one certificate");
+    const healthy: DeathCertificate = {
+      ...unknownCertificate,
+      name: "zod",
+      verdict: "healthy",
+      verdictReason: "No abandonment signals",
+      sources: { npm: "ok", downloads: "ok", osv: "ok", github: "ok" },
+    };
+    const certificates = sortCertificates([healthy, unknownCertificate]);
+    render(<Graveyard result={{ ...timedOut, certificates }} />);
+
+    const graves = within(screen.getByRole("region", { name: "Dependencies" })).getAllByRole("button");
+    expect(graves.map((grave) => grave.getAttribute("aria-label"))).toEqual([
+      "next, Unknown - data unavailable",
+      "zod, Healthy",
+    ]);
+  });
+
+  it("explains in the drawer why the verdict is unknown", async () => {
+    const user = userEvent.setup();
+    render(<Graveyard result={await timedOutResult()} />);
+    await user.click(screen.getByRole("button", { name: /^next, / }));
+
+    const view = within(screen.getByRole("dialog", { name: "next" }));
+    expect(view.getByText(/^Verdict: Unknown - data unavailable/)).toBeVisible();
+    expect(view.getByRole("heading", { name: "Why unknown" })).toBeVisible();
   });
 });

@@ -8,6 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createHauntedFixtureTransport } from "@/lib/__fixtures__/haunted-example/transport";
 import { createClientBundle } from "@/lib/clients/bundle";
 import { clearCache } from "@/lib/clients/cache";
+import type { Transport } from "@/lib/clients/http";
 import { parseManifest } from "@/lib/parsers/package-json";
 import { matchRevival, parseRegistry } from "@/lib/revived/registry";
 import { buildGraveSummary } from "@/lib/revived/summary";
@@ -55,6 +56,7 @@ const OTHER_VERDICTS: Readonly<Record<string, Verdict>> = {
 const VERDICT_LABEL: Readonly<Record<Verdict, string>> = {
   dead: "Dead",
   "at-risk": "At risk",
+  unknown: "Unknown - data unavailable",
   healthy: "Healthy",
 };
 
@@ -247,5 +249,64 @@ describe("haunted example with the committed Revived_Registry (Req 20.10-20.13)"
         unscanned: 0,
       });
     });
+  });
+});
+
+describe("revived package whose npm lookup fails (unknown never shows as revived)", () => {
+  const originalFetch = globalThis.fetch;
+  const IP_PACKUMENT_URL = "https://registry.npmjs.org/ip";
+  let registry: RevivedRegistry;
+
+  beforeAll(async () => {
+    globalThis.fetch = vi.fn(() => {
+      throw new Error("Live network request attempted in haunted revived render test");
+    }) as unknown as typeof fetch;
+    JSDOM = ((await import(JSDOM_MODULE)) as JsdomModule).JSDOM;
+    registry = parseRegistry(readFileSync(join(LIB_DIR, "revived", "registry.generated.json"), "utf8"));
+  });
+
+  afterAll(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  /** Scans `ip@2.0.1` against the recorded fixture, optionally failing the registry request. */
+  async function scanIp(failRegistry: boolean): Promise<ScanResult> {
+    clearCache();
+    const parsed = parseManifest(JSON.stringify({ dependencies: { ip: "2.0.1" } }));
+    if (!parsed.ok) throw new Error(`manifest failed to parse: ${parsed.reason}`);
+    const fixture = createHauntedFixtureTransport();
+    const transport: Transport = async (input, init) =>
+      failRegistry && String(input) === IP_PACKUMENT_URL
+        ? new Response("unavailable", { status: 503 })
+        : fixture.transport(input, init);
+    return runScan(parsed.manifest, {
+      deadlineMs: 10_000,
+      scanTime: new Date(fixture.fixture.captureTime),
+      clients: createClientBundle({ transport }),
+    });
+  }
+
+  it("shows the unknown grave and no Resurrection badge when the registry request fails", async () => {
+    const result = await scanIp(true);
+    expect(result.certificates).toHaveLength(1);
+    expect(result.certificates[0]?.verdict).toBe("unknown");
+    expect(result.summary.unknown).toBe(1);
+
+    const page = renderGraveyard(result, registry);
+    const grave = graveNamed(page, "ip, Unknown - data unavailable");
+    expect(grave).toHaveAttribute("data-verdict", "unknown");
+    expect(grave).not.toHaveAttribute("data-grave-state");
+    expect(within(page).queryByText("Resurrection available")).toBeNull();
+    expect(statValue(page, "Revived")).toBe("0");
+    expect(statValue(page, "Unknown (data unavailable)")).toBe("1");
+  });
+
+  it("still shows the Revived_Grave when the registry request succeeds", async () => {
+    const result = await scanIp(false);
+    expect(result.certificates[0]?.verdict).toBe("dead");
+
+    const page = renderGraveyard(result, registry);
+    expect(graveNamed(page, "ip Revived")).toHaveAttribute("data-grave-state", "revived");
+    expect(statValue(page, "Revived")).toBe("1");
   });
 });

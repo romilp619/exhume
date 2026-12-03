@@ -70,6 +70,7 @@ function makeResult(parts: ResultParts = {}): ScanResult {
     totalDependencies: certificates.length + unscanned.length,
     dead: certificates.filter((c) => c.verdict === "dead").length,
     atRisk: certificates.filter((c) => c.verdict === "at-risk").length,
+    unknown: certificates.filter((c) => c.verdict === "unknown").length,
     healthy: certificates.filter((c) => c.verdict === "healthy").length,
     unscanned: unscanned.length,
     vulnerabilityTotal: certificates.reduce((sum, c) => sum + c.vulnerabilities.length, 0),

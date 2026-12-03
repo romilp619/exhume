@@ -13,6 +13,7 @@ import {
   EXACTLY_ONE_MESSAGE,
   mapScanManifest,
   register,
+  SCAN_MANIFEST_DESCRIPTION,
   shapeScanManifest,
 } from "./scan-manifest";
 
@@ -121,6 +122,7 @@ describe("shapeScanManifest", () => {
       totalDependencies: 2,
       dead: 1,
       atRisk: 0,
+      unknown: 0,
       healthy: 1,
       unscanned: 0,
       vulnerabilityTotal: 1,
@@ -253,5 +255,91 @@ describe("register", () => {
     const body = JSON.parse(result.content[0]?.text ?? "{}") as { certificates: unknown[] };
     expect(body.certificates).toEqual([]);
     expect(counting.requests).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Bug condition exploration: a failed or empty npm lookup must not read as healthy.
+
+describe("scan_manifest with an npm lookup that returned no data", () => {
+  beforeEach(() => clearCache());
+
+  type Handler = (args: unknown) => Promise<ToolResult>;
+
+  type UnknownBody = {
+    certificates: Array<{ name: string; verdict: string; graveState: string; verdictReason: string }>;
+    summary: { unknown?: number; healthy: number };
+    notices: string[];
+  };
+
+  function handlerFor(script: Parameters<typeof createCountingTransport>[0]): Handler {
+    const counting = createCountingTransport(script);
+    const ctx: ToolContext = {
+      rateLimiter: createRateLimiter(),
+      registry: null,
+      getToken: () => undefined,
+      now: () => new Date("2025-01-01T00:00:00.000Z"),
+      deadlineMs: 5_000,
+      createClients: ({ token, signal }) =>
+        createClientBundle({ transport: counting.transport, token, signal }),
+    };
+    let handler: Handler | undefined;
+    const server = {
+      registerTool: (_name: string, _config: unknown, h: Handler) => {
+        handler = h;
+      },
+    } as unknown as McpServer;
+    register(server, ctx);
+    if (handler === undefined) throw new Error("handler not registered");
+    return handler;
+  }
+
+  const MANIFEST = JSON.stringify({ dependencies: { pkg: "1.0.0" } });
+
+  async function scan(script: Parameters<typeof createCountingTransport>[0]): Promise<UnknownBody> {
+    const result = await handlerFor(script)({ manifest: MANIFEST });
+    expect(result.isError).toBeUndefined();
+    return JSON.parse(result.content[0]?.text ?? "{}") as UnknownBody;
+  }
+
+  it("returns verdict and graveState unknown, and counts it apart, when the registry fails", async () => {
+    const body = await scan({
+      "https://registry.npmjs.org/pkg": { status: 503 },
+      "https://api.npmjs.org/downloads/point/last-week/pkg": { status: 200, body: { downloads: 100 } },
+    });
+
+    const certificate = body.certificates[0];
+    expect(certificate).toBeDefined();
+    expect<string>(certificate?.verdict ?? "").toBe("unknown");
+    expect<string>(certificate?.graveState ?? "").toBe("unknown");
+    expect(body.summary.unknown).toBe(1);
+    expect(body.summary.healthy).toBe(0);
+    expect(body.notices).toContain(
+      "npm registry request failed, publish dates, deprecation status, and maintainer count unknown for 1 package",
+    );
+  });
+
+  it("returns verdict and graveState unknown with the not_found reason when the registry answers 404", async () => {
+    const body = await scan({
+      "https://registry.npmjs.org/pkg": { status: 404, body: { error: "Not found" } },
+    });
+
+    const certificate = body.certificates[0];
+    expect(certificate).toBeDefined();
+    expect<string>(certificate?.verdict ?? "").toBe("unknown");
+    expect<string>(certificate?.graveState ?? "").toBe("unknown");
+    expect(certificate?.verdictReason).toBe(
+      "Not found on the npm registry (private, removed or misspelled package)",
+    );
+    expect(body.summary.unknown).toBe(1);
+    expect(body.summary.healthy).toBe(0);
+    expect(body.notices).toContain(
+      "npm registry package not found, publish dates, deprecation status, and maintainer count unknown for 1 package",
+    );
+  });
+
+  it("states in its description that a failed or 404 npm lookup is reported as unknown", () => {
+    expect(SCAN_MANIFEST_DESCRIPTION).toContain("`unknown`");
+    expect(SCAN_MANIFEST_DESCRIPTION).toContain("never `healthy`");
   });
 });

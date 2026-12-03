@@ -7,7 +7,12 @@ import { createRateLimiter } from "@/lib/rate-limit";
 import type { RevivedRegistry } from "@/lib/revived/types";
 import type { ToolContext } from "../tool-context";
 import { isToolError, type ToolResult } from "./errors";
-import { mapDeathCertificate, register, REGISTRY_VERSION_MESSAGE } from "./death-certificate";
+import {
+  DEATH_CERTIFICATE_DESCRIPTION,
+  mapDeathCertificate,
+  register,
+  REGISTRY_VERSION_MESSAGE,
+} from "./death-certificate";
 
 beforeEach(() => {
   clearCache();
@@ -199,5 +204,50 @@ describe("death_certificate tool", () => {
     const result = await captureHandler(ctx)({ name: "pkg", version: "file:../pkg" });
     expect(result).toEqual({ content: [{ type: "text", text: REGISTRY_VERSION_MESSAGE }], isError: true });
     expect(requests()).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Bug condition exploration: a failed or empty npm lookup must not read as healthy.
+
+describe("death_certificate with an npm lookup that returned no data", () => {
+  type UnknownBody = {
+    certificate: { verdict: string; verdictReason: string; resolvedVersion: string | null };
+    graveState: string;
+  };
+
+  async function run(script: TransportScript): Promise<UnknownBody> {
+    const { ctx } = contextWith(script, null);
+    const result = await captureHandler(ctx)({ name: "pkg", version: "1.0.0" });
+    expect(result.isError).toBeUndefined();
+    return JSON.parse(result.content[0]!.text) as UnknownBody;
+  }
+
+  it("returns verdict and graveState unknown when the registry fails", async () => {
+    const body = await run({
+      ...SCRIPT,
+      "https://registry.npmjs.org/pkg": { status: 503 },
+    });
+
+    expect(body.certificate.resolvedVersion).toBeNull();
+    expect<string>(body.certificate.verdict).toBe("unknown");
+    expect<string>(body.graveState).toBe("unknown");
+  });
+
+  it("returns verdict and graveState unknown with the not_found reason when the registry answers 404", async () => {
+    const body = await run({
+      "https://registry.npmjs.org/pkg": { status: 404, body: { error: "Not found" } },
+    });
+
+    expect<string>(body.certificate.verdict).toBe("unknown");
+    expect<string>(body.graveState).toBe("unknown");
+    expect(body.certificate.verdictReason).toBe(
+      "Not found on the npm registry (private, removed or misspelled package)",
+    );
+  });
+
+  it("states in its description that verdict and graveState can be unknown", () => {
+    expect(DEATH_CERTIFICATE_DESCRIPTION).toContain("`unknown`");
+    expect(DEATH_CERTIFICATE_DESCRIPTION).toContain("not a health score");
   });
 });

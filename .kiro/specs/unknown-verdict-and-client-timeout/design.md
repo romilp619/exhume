@@ -5,7 +5,7 @@
 Two defects remain after the `npm-packument-timeout-fix` spec. Both let the user see a wrong answer without a signal that anything went wrong.
 
 1. **Client timeout.** `postScan` aborts after `CLIENT_TIMEOUT_MS = 30_000`, but the scan route now runs up to `maxDuration = 60` s (45 s scan deadline, up to 10 s for the manifest fetch, 5 s headroom). A scan that the server finishes between 30 s and 60 s is reported as "The scan took too long, please try again". The fix sets `CLIENT_TIMEOUT_MS = 60_000` and adds a test that ties it to the server limits, so the client can never give up before the server's own limit.
-2. **Failed npm lookup reads as healthy.** When the npm packument request ends as `timeout`, `rate_limited` or `error`, `runScan` resolves no version, and every signal that comes from npm is unknown. OSV and GitHub are not queried (they need the version list and the repository URL from npm), so their sources are recorded as `timeout` or `error` as well. `classify` then finds no condition that fires and falls through to `healthy` with the reason "No abandonment signals". The grave, the Summary_Bar and both MCP tools show a safe verdict that no data supports.
+2. **An npm lookup without data reads as healthy.** When the npm packument request ends as `not_found` (404), `timeout`, `rate_limited` or `error`, `runScan` resolves no version, and every signal that comes from npm is unknown. OSV and GitHub are not queried in any of these cases (they need the version list and the repository URL from npm). `runScan` records their sources differently depending on the npm status: after `timeout`, `rate_limited` or `error` they are `timeout` or `error`, and after `not_found` they are `not_applicable`, as is the downloads source. `classify` then finds no condition that fires and falls through to `healthy` with the reason "No abandonment signals". The grave, the Summary_Bar and both MCP tools show a safe verdict that no data supports.
 
 The fix for (2) adds a fourth verdict, `unknown`, and carries it through every consumer: the domain types, the classifier, the certificate built in `lib/scan.ts`, the summary and sort order, the Grave_State resolver, the client-side response parser, the web components, both MCP tools, the MCP README and the steering files.
 
@@ -15,26 +15,22 @@ The classifier change is one added branch at the end of the existing chain. Ever
 
 | Decision | Choice | Reason |
 | --- | --- | --- |
-| What makes a dependency `unknown` | npm source status is `timeout`, `rate_limited` or `error`, **and** no version was resolved, **and** no dead or at-risk condition fired from the signals that are known | A failed lookup is the only case where the classifier is blind to every npm signal and has nothing else to go on |
-| `not_found` from npm | **Not** `unknown`. Unchanged | The registry gave a definitive answer (the name is not published). Changing it is a separate product decision, see "Open question" below |
+| What makes a dependency `unknown` | npm source status is `not_found`, `timeout`, `rate_limited` or `error`, **and** no version was resolved, **and** no dead or at-risk condition fired from the signals that are known | In each of these cases the classifier is blind to every npm signal and has nothing else to go on. A 404 is a definitive answer from the registry, but it still leaves no data that supports a safe verdict (the package may be private, removed or misspelled) |
+| `not_found` from npm | `unknown`, with its own fixed reason: "Not found on the npm registry (private, removed or misspelled package)" | Requirements 2.2 and 2.3. The reason names the real cause instead of the "request failed" sentence, because nothing failed |
 | Known evidence versus missing data | Known evidence wins. `unknown` replaces only the final `healthy` fall-through | `unknown` must never hide a real problem, and must never claim `healthy`. Precedence: dead, then at-risk, then unknown, then healthy |
-| Display and sort rank | `healthy` 0, `unknown` 1, `at-risk` 2, `dead` 3 | An unassessed dependency needs attention before a checked healthy one, and it is less alarming than a confirmed at-risk one |
+| Display and sort rank | `healthy` 0, `unknown` 1, `at-risk` 2, `dead` 3 | An unassessed dependency (lookup failed, or the package was not found) needs attention before a checked healthy one, and it is less alarming than a confirmed at-risk one |
 | Revived | `unknown` is never `revived` | The Revival_Matcher needs an exact resolved version, and an unknown dependency has none. The resolver also makes this explicit |
 | Fail-closed defaults | Every `else` or fall-through that treats "not dead, not at-risk" as healthy is replaced by an exhaustive map or switch | Three places do this today (`buildSummary`, `buildGraveSummary`, `Grave`'s `Visual`). A new verdict would silently fall into healthy in all three |
 | Client parsing | Strict validation of the fields the UI reads. An unrecognized verdict makes the response a `badResponse` | A newer server must not be rendered as healthy by an older client |
 
-### Open question for the product owner
-
-An npm `404` (`not_found`) also produces a `healthy` verdict with no data behind it today. It is excluded from `unknown` because the lookup succeeded and the answer was definitive, and because the brief defines `unknown` as a failed fetch. If it should also be `unknown` (for example a private or misspelled package), add `"not_found"` to the accepted statuses of `metadataGapOf` and one reason sentence. Nothing else in this design changes.
-
 ## Glossary
 
-- **Bug_Condition (C)**: Two conditions. `C_client`: the server would return a result after more than 30 s and no later than the route limit, and the client aborts first. `C_unknown`: the npm lookup failed with `timeout`, `rate_limited` or `error`, no version is resolved, and the classifier has no dead or at-risk signal.
+- **Bug_Condition (C)**: Two conditions. `C_client`: the server would return a result after more than 30 s and no later than the route limit, and the client aborts first. `C_unknown`: the npm lookup ended as `not_found`, `timeout`, `rate_limited` or `error`, no version is resolved, and the classifier has no dead or at-risk signal.
 - **Property (P)**: For `C_client`, the client returns the result. For `C_unknown`, the verdict is `unknown` with a reason that names the npm registry and the cause, and it is never `healthy`.
 - **Preservation**: Every input outside the bug conditions produces exactly the same output as before the fix.
 - **Verdict**: The scan classification. After the fix: `dead`, `at-risk`, `unknown`, `healthy`.
 - **Grave_State**: The display state. After the fix: `dead`, `at-risk`, `unknown`, `healthy`, `revived`.
-- **Metadata gap**: The condition "npm lookup failed and no version resolved", represented by the value `{ cause: "timeout" | "rate_limited" | "error" }`, or `null` when there is no gap.
+- **Metadata gap**: The condition "npm lookup returned no data (404 or failure) and no version resolved", represented by the value `{ cause: "not_found" | "timeout" | "rate_limited" | "error" }`, or `null` when there is no gap.
 - **Resolved_Version**: The published version that matches the declared specifier. It is set only when the npm lookup succeeded.
 - **Known evidence**: A known signal that fires a dead or at-risk condition in `classify` (deprecated, archived, a dead score of 30 or more, a known vulnerability, a known deprecated version).
 - **`classify`**: The pure classifier in `lib/scoring/classify.ts`.
@@ -48,7 +44,9 @@ An npm `404` (`not_found`) also produces a `healthy` verdict with no data behind
 
 **Part 1, client timeout.** `postScan` passes `AbortSignal.timeout(30_000)` to `fetch`. The server is allowed 60 s. Any request whose server time falls in that gap is cut off by the client while the server is still working or about to answer.
 
-**Part 2, unknown verdict.** `collectDependency` in `lib/scan.ts` stores the failed npm status, sets `osv` and `github` to a failure status derived from it (`timeout` stays `timeout`, anything else becomes `error`), and leaves `resolvedVersion` as `null`. `extractSignals` then returns unknown for `deprecated`, `versionDeprecated`, `daysSincePublish` and `maintainerCount` (npm), `vulnsNoFix`, `vulnsWithFix` and `highestSeverity` (OSV), `archived` and `daysSincePush` (GitHub). `weeklyDownloads` may still be known, because the downloads request runs in parallel. `classify` has no rule for "nothing is known", so the final `return` produces `healthy`.
+**Part 2, unknown verdict.** `collectDependency` in `lib/scan.ts` stores the npm status and leaves `resolvedVersion` as `null`. It then takes one of two paths, and in both OSV and GitHub are never queried:
+- npm `not_found`: it sets `downloads`, `osv` and `github` to `not_applicable` and returns. The downloads request is not made either.
+- npm `timeout`, `rate_limited` or `error`: it sets `osv` and `github` to a failure status derived from the npm status (`timeout` stays `timeout`, anything else becomes `error`). The downloads request still runs, so `downloads` may be `ok`. `extractSignals` then returns unknown for `deprecated`, `versionDeprecated`, `daysSincePublish` and `maintainerCount` (npm), `vulnsNoFix`, `vulnsWithFix` and `highestSeverity` (OSV), `archived` and `daysSincePush` (GitHub). After a `not_found`, `weeklyDownloads` is unknown too. After the other three statuses it may still be known, because the downloads request runs in parallel. `classify` has no rule for "nothing is known", so the final `return` produces `healthy`.
 
 **Formal Specification:**
 
@@ -66,7 +64,7 @@ FUNCTION isUnknownBug(input)
   INPUT: input of type CollectedData
   OUTPUT: boolean
 
-  RETURN input.npm.status IN { "timeout", "rate_limited", "error" }
+  RETURN input.npm.status IN { "not_found", "timeout", "rate_limited", "error" }
          AND input.resolvedVersion = null
          AND NOT classifiesDeadOrAtRiskFromKnownSignals(extractSignals(input, scanTime))
          AND classifyOld(input) = "healthy"
@@ -74,12 +72,12 @@ END FUNCTION
 
 FUNCTION metadataGapOf(npmStatus, resolvedVersion)
   IF resolvedVersion != null THEN RETURN null
-  IF npmStatus IN { "timeout", "rate_limited", "error" } THEN RETURN { cause: npmStatus }
+  IF npmStatus IN { "not_found", "timeout", "rate_limited", "error" } THEN RETURN { cause: npmStatus }
   RETURN null
 END FUNCTION
 ```
 
-`metadataGapOf` is the precise definition of "unknown". `ok`, `not_found` and `not_applicable` never produce a gap. A non-null `resolvedVersion` never produces a gap, so a dependency with a resolved version is never `unknown`.
+`metadataGapOf` is the precise definition of "unknown". `ok` and `not_applicable` never produce a gap. A non-null `resolvedVersion` never produces a gap, so a dependency with a resolved version is never `unknown`.
 
 ### Interaction with OSV and GitHub data
 
@@ -87,9 +85,10 @@ The orchestrator and the classifier are separate, and the rule is stated for the
 
 | Situation | What the orchestrator does today | Verdict after the fix |
 | --- | --- | --- |
-| npm fails, OSV and GitHub never run | `osv` and `github` are set to `timeout` or `error`. Their signals are unknown. `downloads` may be `ok` | `unknown`. Downloads alone cannot justify `healthy` |
-| npm fails, but a caller supplies OSV or GitHub data (an injected client bundle, a future change) and it fires a dead or at-risk condition | Not reachable in `runScan` today | The known evidence wins: `dead` or `at-risk`, with that condition's reason. The source statuses still show the npm gap |
-| npm fails, supplied OSV or GitHub data is known but fires nothing (no vulnerabilities, not archived) | Not reachable in `runScan` today | `unknown`. Clean OSV and GitHub results do not cover deprecation, publish date or maintainers, and no version was resolved to check the OSV result against |
+| npm fails (`timeout`, `rate_limited` or `error`), OSV and GitHub never run | `osv` and `github` are set to `timeout` or `error`. Their signals are unknown. The downloads request still runs, so `downloads` may be `ok` | `unknown`. Downloads alone cannot justify `healthy` |
+| npm answers `not_found`, OSV and GitHub never run | `downloads`, `osv` and `github` are all set to `not_applicable` and no request is made for them. Every signal is unknown | `unknown`, with the fixed not_found reason. Because the other sources are `not_applicable`, they add no Data_Gap; the only gap is `npm: not_found` |
+| npm fails or answers `not_found`, but a caller supplies OSV or GitHub data (an injected client bundle, a future change) and it fires a dead or at-risk condition | Not reachable in `runScan` today, which skips OSV and GitHub after both | The known evidence wins: `dead` or `at-risk`, with that condition's reason. The source statuses still show the npm gap |
+| npm fails or answers `not_found`, supplied OSV or GitHub data is known but fires nothing (no vulnerabilities, not archived) | Not reachable in `runScan` today | `unknown`. Clean OSV and GitHub results do not cover deprecation, publish date or maintainers, and no version was resolved to check the OSV result against |
 | npm succeeds, no version matches the specifier | OSV runs against the latest version. `resolvedVersion` is `null` | Unchanged. Not a gap, because the lookup succeeded |
 | Deadline fires while npm is pending | `state.npm` is unset and is read as `timeout` | `unknown`, by the same rule |
 
@@ -117,7 +116,7 @@ Consequence, stated so it is not a surprise: a package that Exhume has revived a
 - **Request error.** The registry answers 503 or the body is malformed JSON. After: `unknown`, "npm registry metadata is unavailable because the request failed, so this dependency could not be assessed".
 - **Known evidence wins (classifier input only).** npm `error`, no version, GitHub data with `archived: true`. After: `dead`, "Source repository is archived".
 - **Unchanged, lookup succeeded.** npm `ok`, no version matches the specifier, no signal fires. Still `healthy`, "No abandonment signals".
-- **Unchanged, definitive 404.** npm `not_found`, OSV and GitHub `not_applicable`. Still `healthy` (see the open question).
+- **Not found.** The registry answers 404 for a private, removed or misspelled name. `runScan` sets downloads, OSV and GitHub to `not_applicable`. Before: `healthy`, "No abandonment signals". After: `unknown`, "Not found on the npm registry (private, removed or misspelled package)".
 - **Revived.** `ip@2.0.1` is in the Revived_Registry. The npm lookup for `ip` times out. After: `unknown`, Grave_State `unknown`, no revival badge.
 - **Client parsing.** A response holds a certificate with `verdict: "mystery"`. After: `{ ok: false, message: "Exhume sent an unexpected response, please try again" }`. Before: the grave rendered as healthy ground.
 
@@ -126,7 +125,7 @@ Consequence, stated so it is not a surprise: a package that Exhume has revived a
 ### Preservation Requirements
 
 **Unchanged Behaviors:**
-- Every dependency whose npm lookup returned data (`ok`) or a definitive `not_found` gets the same verdict, reason, Dead_Score, score reasons and unknown-signal list.
+- Every dependency whose npm lookup returned data (`ok`) or whose version was resolved gets the same verdict, reason, Dead_Score, score reasons and unknown-signal list.
 - Every dependency with a dead or at-risk condition fired by a known signal keeps that verdict and reason, even when npm failed.
 - The Dead_Score arithmetic and the "unknown signal contributes 0" rule are unchanged. `unknown` does not change `deadScore` or `scoreReasons`.
 - `dead` and `at-risk` dependencies that match the Revived_Registry still resolve to `revived`.
@@ -136,9 +135,9 @@ Consequence, stated so it is not a surprise: a package that Exhume has revived a
 - `postScan` keeps its outcomes and messages for network errors, non-2xx responses and malformed bodies, and keeps the `timeoutMs` override.
 
 **Scope:**
-All inputs that do NOT involve a failed npm lookup with no resolved version, and all client requests that finish within 30 s, are unaffected. This includes:
-- Scans where npm answered, for any signal combination
-- Scans where OSV, GitHub or downloads failed but npm answered
+All inputs that do NOT involve an npm lookup that ended without data (`not_found`, `timeout`, `rate_limited` or `error`) and no resolved version, and all client requests that finish within 30 s, are unaffected. This includes:
+- Scans where npm returned data (`ok`), for any signal combination
+- Scans where OSV, GitHub or downloads failed but npm returned data
 - Client requests that fail by network error, HTTP status or malformed body
 
 ## Hypothesized Root Cause
@@ -156,21 +155,21 @@ _For any_ scan request whose server response time `t` satisfies `30_000 < t <= 6
 
 **Validates: Requirements 2.1**
 
-Property 2: Bug Condition - A failed npm lookup is classified unknown
+Property 2: Bug Condition - An npm lookup without data is classified unknown
 
-_For any_ collected data where the npm status is `timeout`, `rate_limited` or `error`, no version is resolved, and no dead or at-risk condition fires from the known signals (isUnknownBug returns true), the fixed `classify` and `buildCertificate` SHALL produce the verdict `unknown` with a non-empty reason that names the npm registry and the cause, and the Death_Certificate SHALL keep its source statuses and `unknownSignals`.
+_For any_ collected data where the npm status is `not_found`, `timeout`, `rate_limited` or `error`, no version is resolved, and no dead or at-risk condition fires from the known signals (isUnknownBug returns true), the fixed `classify` and `buildCertificate` SHALL produce the verdict `unknown` with a non-empty reason that names the npm registry and the cause (exactly "Not found on the npm registry (private, removed or misspelled package)" for `not_found`), and the Death_Certificate SHALL keep its source statuses and `unknownSignals`.
 
 **Validates: Requirements 2.2, 2.3, 2.4**
 
 Property 3: Bug Condition - Classification is total
 
-_For any_ `RiskSignals`, any integer score from 0 to 100, any `latestVersion` (string, `null` or absent) and any metadata gap (`null`, absent or one of the three causes), the fixed `classify` SHALL return exactly one verdict from `dead`, `at-risk`, `unknown`, `healthy` and a non-empty plain-text reason, and SHALL NOT throw.
+_For any_ `RiskSignals`, any integer score from 0 to 100, any `latestVersion` (string, `null` or absent) and any metadata gap (`null`, absent or one of the four causes), the fixed `classify` SHALL return exactly one verdict from `dead`, `at-risk`, `unknown`, `healthy` and a non-empty plain-text reason, and SHALL NOT throw.
 
 **Validates: Requirements 2.2, 2.10**
 
 Property 4: Bug Condition - Unknown is never reported as healthy
 
-_For any_ input with a non-null metadata gap, the fixed `classify` SHALL NOT return `healthy`, and _for any_ Death_Certificate produced by `runScan` whose `sources.npm` is `timeout`, `rate_limited` or `error` and whose `resolvedVersion` is `null`, the verdict SHALL NOT be `healthy` and the Grave_State SHALL NOT be `healthy`.
+_For any_ input with a non-null metadata gap, the fixed `classify` SHALL NOT return `healthy`, and _for any_ Death_Certificate produced by `runScan` whose `sources.npm` is `not_found`, `timeout`, `rate_limited` or `error` and whose `resolvedVersion` is `null`, the verdict SHALL NOT be `healthy` and the Grave_State SHALL NOT be `healthy`.
 
 **Validates: Requirements 2.2, 2.8, 2.10**
 
@@ -206,7 +205,7 @@ _For any_ manifest scanned with the same data, the web route and the `scan_manif
 
 Property 10: Preservation - Fetched metadata is classified exactly as before
 
-_For any_ `RiskSignals`, score and `latestVersion` where the metadata gap is `null` or absent, the fixed `classify` SHALL return a result deep-equal to the result of the original `classify`, and _for any_ collected data whose npm status is `ok` or `not_found`, or whose `resolvedVersion` is not `null`, the fixed `buildCertificate` SHALL produce a certificate deep-equal to the original one, preserving the verdict, reason, Dead_Score, score reasons and unknown-signal list.
+_For any_ `RiskSignals`, score and `latestVersion` where the metadata gap is `null` or absent, the fixed `classify` SHALL return a result deep-equal to the result of the original `classify`, and _for any_ collected data whose npm status is `ok` or `not_applicable`, or whose `resolvedVersion` is not `null`, the fixed `buildCertificate` SHALL produce a certificate deep-equal to the original one, preserving the verdict, reason, Dead_Score, score reasons and unknown-signal list.
 
 **Validates: Requirements 3.1, 3.2, 3.3, 3.5, 3.7**
 
@@ -246,7 +245,7 @@ The value equals the route limit, not more. At exactly 60 s the platform's cutof
 2. `VERDICT_RANK`: `healthy: 0, unknown: 1, "at-risk": 2, dead: 3`. Update the comment to "healthy < unknown < at-risk < dead".
 3. Add `export const VERDICTS: readonly Verdict[] = ["dead", "at-risk", "unknown", "healthy"];` and `export function isVerdict(value: unknown): value is Verdict`. `Object.keys(VERDICT_RANK)` is not used because it loses the `Verdict` type. A small test asserts that `VERDICTS` and the keys of `VERDICT_RANK` are the same set.
 4. `SummaryTotals`: add `unknown: number`, between `atRisk` and `healthy`.
-5. Doc comment on `DeathCertificate.verdict` and `verdictReason`: `unknown` means the npm lookup failed and the dependency could not be assessed; `deadScore` is then a lower bound from the known signals and is not a health score.
+5. Doc comment on `DeathCertificate.verdict` and `verdictReason`: `unknown` means the npm lookup failed or found no such package, and the dependency could not be assessed; `deadScore` is then a lower bound from the known signals and is not a health score.
 
 No new field is added to `DeathCertificate`. The shape of the JSON the API returns is unchanged apart from the new enum member and `summary.unknown`.
 
@@ -255,7 +254,7 @@ No new field is added to `DeathCertificate`. The shape of the JSON the API retur
 1. Add and export the gap type and the gap derivation (pure, total):
 
 ```ts
-export type MetadataGap = { cause: "timeout" | "rate_limited" | "error" };
+export type MetadataGap = { cause: "not_found" | "timeout" | "rate_limited" | "error" };
 
 export function metadataGapOf(
   npm: SourceStatus,
@@ -265,7 +264,7 @@ export function metadataGapOf(
 
 2. Change the signature to `classify(signals, score, latestVersion?, gap?: MetadataGap | null)`. Existing three-argument callers compile and behave as before.
 3. Leave every existing branch as it is. Replace only the final `return { verdict: "healthy", ... }` with: if `gap` is non-null, return `{ verdict: "unknown", reason: unknownReason(gap.cause) }`, otherwise the existing healthy result.
-4. `unknownReason(cause)` returns one of three fixed sentences, each "npm registry metadata is unavailable because <the request timed out | the registry rate limit was reached | the request failed>, so this dependency could not be assessed".
+4. `unknownReason(cause)` is an exhaustive map over the four causes and returns one of four fixed sentences. Three of them read "npm registry metadata is unavailable because <the request timed out | the registry rate limit was reached | the request failed>, so this dependency could not be assessed". The fourth, for `not_found`, is exactly "Not found on the npm registry (private, removed or misspelled package)".
 5. Update the file header comment: the precedence is dead, then at-risk, then unknown, then healthy.
 
 **File**: `lib/scan.ts`
@@ -308,7 +307,7 @@ export function metadataGapOf(
 **File**: `components/graveyard/drawer-format.ts`
 
 1. `VERDICT_LABEL.unknown = "Unknown - data unavailable"`. This is the single source of the label.
-2. Add the pure helper `unknownReasons(certificate): string[]`: the first item is `certificate.verdictReason`. When the OSV and GitHub sources are not `ok`, a second item reads "Vulnerability, archive and maintenance checks depend on the npm result, so they could not run". The `scoreReasons` follow, so partial signals that did arrive stay visible.
+2. Add the pure helper `unknownReasons(certificate): string[]`: the first item is `certificate.verdictReason`. When the npm source is `timeout`, `rate_limited` or `error` and the OSV and GitHub sources are not `ok`, a second item reads "Vulnerability, archive and maintenance checks depend on the npm result, so they could not run". For `not_found` there is no second item, because the first reason already says that nothing is published under the name, and `runScan` records OSV and GitHub as `not_applicable`. The `scoreReasons` follow, so partial signals that did arrive stay visible.
 
 **File**: `components/graveyard/Grave.tsx`
 
@@ -341,18 +340,18 @@ export function metadataGapOf(
 
 1. `CompactCertificate.verdict` and `graveState` take the new members through the `Verdict` and `GraveState` types. `toCompact` needs no code change.
 2. `summary` comes from `buildGraveSummary`, so it gains `unknown`.
-3. `SCAN_MANIFEST_DESCRIPTION` adds one sentence: a dependency whose npm lookup failed is reported as `unknown`, never `healthy`.
+3. `SCAN_MANIFEST_DESCRIPTION` adds one sentence: a dependency whose npm lookup failed or returned 404 is reported as `unknown`, never `healthy`.
 
 **File**: `mcp/graveyard-mcp/src/tools/death-certificate.ts`
 
 1. `shapeDeathCertificate` needs no code change; `graveState` comes from the updated resolver.
-2. `DEATH_CERTIFICATE_DESCRIPTION` states that `verdict` and `graveState` can be `unknown` when the npm lookup failed, and that `deadScore` is then not a health score.
+2. `DEATH_CERTIFICATE_DESCRIPTION` states that `verdict` and `graveState` can be `unknown` when the npm lookup failed or the package was not found, and that `deadScore` is then not a health score.
 
 **File**: `mcp/graveyard-mcp/README.md`
 
 1. `scan_manifest` example: add `"unknown": 0` to `summary`, between `atRisk` and `healthy`.
 2. Replace "`graveState` is `dead`, `at-risk`, `healthy`, or `revived`" with the five values, and `dead + atRisk + healthy + revived + unscanned` with `dead + atRisk + unknown + healthy + revived + unscanned`.
-3. Add a short "Unknown verdict" subsection after the `scan_manifest` description: when it applies (the npm lookup ended as `timeout`, `rate_limited` or `error` and no version resolved), that known evidence still wins, that it is never `revived`, that `deadScore` is a lower bound, and a three-line example certificate.
+3. Add a short "Unknown verdict" subsection after the `scan_manifest` description: when it applies (the npm lookup ended as `not_found`, `timeout`, `rate_limited` or `error` and no version resolved), that known evidence still wins, that it is never `revived`, that `deadScore` is a lower bound, and a three-line example certificate.
 4. In the GitHub token section, replace the sentence "An unknown signal counts as zero in the dead score and never satisfies a classification condition, so a gap can hide a dead package but never invents one." with a version that adds: a dependency with no npm data is reported as `unknown` and not `healthy`.
 5. In the "Host tool timeout" bullet, no change is needed. The web client timeout is documented in `tech.md`.
 
@@ -360,7 +359,7 @@ export function metadataGapOf(
 
 **File**: `.kiro/steering/product.md`
 
-1. Add a row to the Theme table, after "At risk": `| Unknown | Grey grave | Not assessed: the npm registry lookup failed, so no verdict can be given. Never shown as healthy |`.
+1. Add a row to the Theme table, after "At risk": `| Unknown | Grey grave | Not assessed: the npm registry lookup failed or the package was not found there, so no verdict can be given. Never shown as healthy |`.
 2. Add a bullet to "Product principles": "Never show a safe verdict that no data supports. A dependency that could not be checked is shown as unknown, with the reason."
 3. Add one line under the theme table: the plain-text label for the unknown state is "Unknown - data unavailable".
 
@@ -368,7 +367,7 @@ export function metadataGapOf(
 
 1. Add a row to the limits table: `| Client scan timeout | 60 s | `CLIENT_TIMEOUT_MS` in `components/scan/scan-client.ts` | The browser waits as long as the scan route may take, so it never gives up before the server does. |`. The row must not mention any of the constants or paths that other rows use as markers (`PACKUMENT_TIMEOUT_MS`, `REQUEST_TIMEOUT_MS`, `SCAN_DEADLINE_MS`, `PACKUMENT_CONCURRENCY`, `DEFAULT_CONCURRENCY`, `app/api/scan/route.ts`), because `limits.test.ts` requires exactly one row per marker.
 2. Extend the paragraph after the table: the test also checks that `CLIENT_TIMEOUT_MS` is at least the route `maxDuration` and at least the scan deadline plus two 5 s calls plus 5 s.
-3. In rule 2, "Error state", add: a failed lookup is never classified as healthy; classification returns `unknown` and the UI says so.
+3. In rule 2, "Error state", add: a failed or empty npm lookup (including a 404) is never classified as healthy; classification returns `unknown` and the UI says so.
 
 ### Order of work
 
@@ -387,7 +386,7 @@ Each step leaves the tree compiling and the tests passing.
 
 ### Validation Approach
 
-The strategy has two phases. First, surface counterexamples on the unfixed code to confirm the root cause. Then check that the fix works for all bug inputs and that nothing else changed. No test uses a live network. Part 1 uses the virtual clock fixture in `lib/clients/virtual-clock.fixture.ts`, because Node's own `AbortSignal.timeout` is not driven by fake timers. Part 2 uses injected client bundles that return `{ status: "timeout" | "rate_limited" | "error" }` and the scripted transports the MCP tests already use.
+The strategy has two phases. First, surface counterexamples on the unfixed code to confirm the root cause. Then check that the fix works for all bug inputs and that nothing else changed. No test uses a live network. Part 1 uses the virtual clock fixture in `lib/clients/virtual-clock.fixture.ts`, because Node's own `AbortSignal.timeout` is not driven by fake timers. Part 2 uses injected client bundles that return `{ status: "not_found" | "timeout" | "rate_limited" | "error" }` and the scripted transports the MCP tests already use.
 
 ### Exploratory Bug Condition Checking
 
@@ -398,7 +397,7 @@ The strategy has two phases. First, surface counterexamples on the unfixed code 
 **Test Cases**:
 1. **Slow server** (`components/scan/scan-client.timeout.test.ts`): with `useVirtualClock`, a `fetchImpl` that resolves a valid `ScanResult` after 42 s of virtual time and rejects when its `signal` aborts. `postScan` with no `timeoutMs` must return `ok: true` (will fail on unfixed code with "The scan took too long").
 2. **Limit tie** (`app/api/scan/limits.test.ts`): `CLIENT_TIMEOUT_MS >= routeMaxDuration * 1000` (will fail on unfixed code: 30 000 against 60 000).
-3. **Timed-out npm** (`lib/scan.unknown.test.ts`): `runScan` with a client bundle whose npm calls return `timeout`, then `rate_limited`, then `error`. Expect verdict `unknown` and a reason that contains "npm registry" and the cause (will fail on unfixed code: `healthy`, "No abandonment signals").
+3. **Failed or missing npm lookup** (`lib/scan.unknown.test.ts`): `runScan` with a client bundle whose npm calls return `timeout`, then `rate_limited`, then `error`, then `not_found`. Expect verdict `unknown` and a reason that contains "npm registry" and the cause; for `not_found` the reason equals "Not found on the npm registry (private, removed or misspelled package)", and the OSV, GitHub and downloads clients are never called (will fail on unfixed code: `healthy`, "No abandonment signals").
 4. **Deadline with npm pending** (`lib/scan.unknown.test.ts`): a never-settling npm request and a short deadline. Expect `unknown` (will fail on unfixed code).
 5. **MCP** (`mcp/graveyard-mcp/src/tools/scan-manifest.test.ts`, `death-certificate.test.ts`): scripted transport with a failing registry. Expect `verdict` and `graveState` `unknown` and `summary.unknown === 1` (will fail on unfixed code).
 6. **UI** (`components/graveyard/Grave.test.tsx`): a certificate with verdict `unknown`. Expect the label "Unknown - data unavailable" and no undisturbed-ground visual (will fail on unfixed code: the fall-through renders healthy ground and the label is `undefined`).
@@ -451,14 +450,14 @@ END FOR
 **Test Plan**: Before changing code, commit a frozen copy of the current `classify` as `lib/scoring/classify.legacy.fixture.ts` (test-only, never imported by production code). Write the differential properties against it, and run them on the unfixed code, where they pass trivially. Keep them after the fix.
 
 **Test Cases**:
-1. **classify differential**: for arbitrary signals, score, `latestVersion`, and a gap that is `null`, absent, or non-null with known evidence, the fixed result equals the legacy result (non-null gap without evidence is the bug condition and is excluded).
-2. **Certificate differential**: for `runScan` over generated source results with npm `ok` or `not_found`, or with a resolved version, the certificates equal those from the previous implementation. The existing haunted-example test (`lib/scan.haunted.test.ts`) and the preservation tests of the packument spec cover the recorded cases and must pass unchanged.
+1. **classify differential**: for arbitrary signals, score, `latestVersion`, and a gap that is `null`, absent, or non-null (any of `not_found`, `timeout`, `rate_limited`, `error`) with known evidence, the fixed result equals the legacy result. Inputs with a non-null gap and no known evidence are the bug condition and are excluded; this now includes the `not_found` cause.
+2. **Certificate differential**: for `runScan` over generated source results with npm `ok`, or with a resolved version, the certificates equal those from the previous implementation. Inputs with npm `not_found` are excluded, because they are now `unknown` and are covered by the fix checks. The existing haunted-example test (`lib/scan.haunted.test.ts`) and the preservation tests of the packument spec cover the recorded cases and must pass unchanged.
 3. **Client outcomes**: network error, 4xx and 5xx, 429, malformed JSON, and a caller-supplied `timeoutMs` produce the same outcome and message as before.
-4. **Data gaps**: `collectDataGaps` and `describeDataGap` output for a timed-out dependency is identical before and after.
+4. **Data gaps**: `collectDataGaps` and `describeDataGap` output for a timed-out dependency and for a `not_found` dependency (one `npm: not_found` gap, none for the `not_applicable` sources) is identical before and after.
 
 ### Unit Tests
 
-- `classify.unknown.test.ts`: the three reason sentences; `metadataGapOf` for every `SourceStatus` and for a null and non-null `resolvedVersion`; precedence (archived with a gap gives dead; a score of 30 or more with a gap gives at-risk; clean OSV and GitHub data with a gap gives unknown); `ok` and `not_found` give no gap.
+- `classify.unknown.test.ts`: the four reason sentences (three "metadata is unavailable" sentences and the exact not_found sentence); `metadataGapOf` for every `SourceStatus` and for a null and non-null `resolvedVersion`; precedence (archived with a gap gives dead; a score of 30 or more with a gap gives at-risk; clean OSV and GitHub data with a gap gives unknown); `ok` and `not_applicable` give no gap, and `not_found` gives `{ cause: "not_found" }` only without a resolved version.
 - `scan.unknown.test.ts`: the examples in "Bug Details" through `runScan`, including a dependency listed twice, a dev and runtime specifier, and downloads `ok` with npm failed.
 - `lib/summary.test.ts`: `unknown` counted apart; sort order dead, at-risk, unknown, healthy.
 - `lib/revived/registry.test.ts` and `summary.test.ts`: `unknown` is not revived even with a match passed in.
@@ -475,10 +474,10 @@ END FOR
 
 Files follow the repo convention (`*.prop.test.ts`, fast-check, run through Vitest). Reuse `arbRiskSignals` from `lib/scoring/risk-signals.arbitraries.ts` and `arbDeathCertificate`, `arbRevivedRegistry` from `lib/revived/revived.arbitraries.ts`.
 
-1. **Classification is total** (`lib/scoring/classify.unknown.prop.test.ts`, Property 3). Generate `arbRiskSignals`, an integer score 0 to 100 (with the edges 0, 29, 30, 69, 70, 100 weighted in), `latestVersion` as string, `null` or `undefined`, and a gap from `fc.option(fc.constantFrom("timeout", "rate_limited", "error").map(cause => ({ cause })))`. Assert no throw, the verdict is in the closed four-element set, and the reason is a non-empty string.
-2. **Unknown is never healthy** (same file, Property 4). Generate the same inputs with a non-null gap. Assert the verdict is not `healthy`. Add the equivalence "verdict is `unknown` if and only if the gap is non-null and the legacy verdict is `healthy`", which also proves Property 5's precedence: when the legacy verdict is dead or at-risk, the result equals the legacy result. At the certificate level (`lib/scan.unknown.prop.test.ts`), generate source results with npm drawn from `timeout`, `rate_limited`, `error` and arbitrary OSV, GitHub and downloads results, run `runScan` over an injected bundle, and assert the verdict is never `healthy` and, through `resolveGraveState`, the Grave_State is never `healthy`.
-3. **No change for fetched metadata** (`lib/scoring/classify.legacy.prop.test.ts`, Property 10). Differential test of the fixed `classify` against `classify.legacy.fixture.ts` with `gap` generated as absent or `null`, and again with a non-null gap restricted to inputs whose legacy verdict is not `healthy`. At the certificate level (`lib/scan.unknown.prop.test.ts`), generate `ok` npm metadata (arbitrary versions, dates, deprecation, maintainers, with and without a matching version) and `not_found`, and compare against the same pipeline with the gap forced to `null`; the certificates must be deep-equal.
-4. **`metadataGapOf` is a precise predicate** (same file as 1). For all statuses and versions, the result is non-null if and only if the status is one of the three failure statuses and the version is `null`; it never throws.
+1. **Classification is total** (`lib/scoring/classify.unknown.prop.test.ts`, Property 3). Generate `arbRiskSignals`, an integer score 0 to 100 (with the edges 0, 29, 30, 69, 70, 100 weighted in), `latestVersion` as string, `null` or `undefined`, and a gap from `fc.option(fc.constantFrom("not_found", "timeout", "rate_limited", "error").map(cause => ({ cause })))`. Assert no throw, the verdict is in the closed four-element set, and the reason is a non-empty string.
+2. **Unknown is never healthy** (same file, Property 4). Generate the same inputs with a non-null gap. Assert the verdict is not `healthy`. Add the equivalence "verdict is `unknown` if and only if the gap is non-null and the legacy verdict is `healthy`", which also proves Property 5's precedence: when the legacy verdict is dead or at-risk, the result equals the legacy result. At the certificate level (`lib/scan.unknown.prop.test.ts`), generate source results with npm drawn from `not_found`, `timeout`, `rate_limited`, `error` and arbitrary OSV, GitHub and downloads results, run `runScan` over an injected bundle, and assert the verdict is never `healthy` and, through `resolveGraveState`, the Grave_State is never `healthy`.
+3. **No change for fetched metadata** (`lib/scoring/classify.legacy.prop.test.ts`, Property 10). Differential test of the fixed `classify` against `classify.legacy.fixture.ts` with `gap` generated as absent or `null`, and again with a non-null gap of any of the four causes, restricted to inputs whose legacy verdict is not `healthy` (a gap of cause `not_found` on a legacy `healthy` input is the bug condition and is excluded like the other causes). At the certificate level (`lib/scan.unknown.prop.test.ts`), generate `ok` npm metadata (arbitrary versions, dates, deprecation, maintainers, with and without a matching version) and compare against the same pipeline with the gap forced to `null`; the certificates must be deep-equal. `not_found` is not in this generator, because a 404 now yields `unknown` and no longer matches the old pipeline.
+4. **`metadataGapOf` is exact** (same file as 1). Over every `SourceStatus` value (`ok`, `not_found`, `not_applicable`, `rate_limited`, `timeout`, `error`) and both a `null` and a non-null `resolvedVersion`, the result equals `{ cause: status }` for `not_found`, `timeout`, `rate_limited` and `error` with a `null` version, and equals `null` in every other combination; it never throws.
 5. **Resolver and summaries** (extend `lib/revived/grave-state.prop.test.ts`, `lib/summary.prop.test.ts`, `lib/revived/summary.prop.test.ts`, Properties 5 and 6). With `arbVerdict` including `unknown`: `resolveGraveState` is total, returns `revived` if and only if the verdict is dead or at-risk and the match is not `null`, and returns `unknown` for `unknown`; the six counts sum to `totalDependencies`; `summary.unknown` equals the number of unknown certificates; `sortCertificates` is a permutation ordered by the new rank.
 6. **Client parser** (`lib/parsers/scan-result.prop.test.ts`, Property 7). Valid results generated from `arbDeathCertificate` (verdict from all four) wrapped in a `ScanResult` are accepted after a JSON round trip; replacing one verdict with a string outside the set is rejected; `fc.anything()` and `fc.jsonValue()` never throw.
 7. **Client timeout limits** (`components/scan/scan-client.timeout.prop.test.ts`, Properties 1 and 11). Generate a server delay from 0 to 70 000 ms and a body; with the virtual clock, `postScan` returns `ok: true` when the delay is below 60 000 ms and the timeout message when above; it never stays pending past `CLIENT_TIMEOUT_MS`; a generated caller `timeoutMs` overrides the default.

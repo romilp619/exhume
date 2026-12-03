@@ -210,9 +210,15 @@ describe("resolveGraveState", () => {
     expect(resolveGraveState("healthy", entry)).toBe("healthy");
   });
 
+  it("returns unknown for an unknown verdict even with a match", () => {
+    expect(entry).not.toBeNull();
+    expect(resolveGraveState("unknown", entry)).toBe("unknown");
+  });
+
   it("returns the verdict unchanged without a match", () => {
     expect(resolveGraveState("dead", null)).toBe("dead");
     expect(resolveGraveState("at-risk", null)).toBe("at-risk");
+    expect(resolveGraveState("unknown", null)).toBe("unknown");
     expect(resolveGraveState("healthy", null)).toBe("healthy");
   });
 });

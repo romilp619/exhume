@@ -257,18 +257,20 @@ function attempt<T>(fn: () => T): { threw: false; value: T } | { threw: true; er
 // ---------------------------------------------------------------------------
 
 describe("resolveGraveState and matchRevival (property)", () => {
-  // Feature: resurrection, Property 29: Revived exactly when not healthy and matched.
+  // Feature: resurrection, Property 29: Revived exactly when dead or at-risk and matched.
   // For all verdicts and Revival_Matcher results, the Grave_State_Resolver returns `revived`
-  // if and only if the verdict is not `healthy` and the matcher result is a Revival_Entry.
+  // if and only if the verdict is `dead` or `at-risk` and the matcher result is a Revival_Entry.
+  // `unknown` and `healthy` are never revived (unknown-verdict-and-client-timeout, Property 5).
   // Req 13.4: WHEN the Verdict is `dead` or `at-risk` and the Revival_Matcher returns a
   // Revival_Entry, THE Grave_State_Resolver SHALL return `revived`.
   // Req 13.8: FOR ALL Verdicts and Revival_Matcher results, THE Grave_State_Resolver SHALL
-  // return `revived` if and only if the Verdict is not `healthy` and the Revival_Matcher
-  // result is a Revival_Entry.
+  // return `revived` if and only if the Verdict is `dead` or `at-risk` and the Revival_Matcher
+  // result is a Revival_Entry (the `unknown` verdict was added to the excluded set).
   // **Validates: Requirements 13.4, 13.8**
-  it("Property 29: returns revived exactly when the verdict is not healthy and a Revival_Entry matched", () => {
+  it("Property 29: returns revived exactly when the verdict is dead or at-risk and a Revival_Entry matched", () => {
     let revivedSeen = 0;
     let notRevivedSeen = 0;
+    let unknownWithMatchSeen = 0;
 
     fc.assert(
       fc.property(
@@ -289,8 +291,13 @@ describe("resolveGraveState and matchRevival (property)", () => {
           ];
           for (const [v, match] of cases) {
             const state = resolveGraveState(v, match);
-            const expectRevived = v !== "healthy" && match !== null;
+            const expectRevived = (v === "dead" || v === "at-risk") && match !== null;
             expect(state === "revived").toBe(expectRevived);
+            // An unknown verdict stays unknown, with or without a match.
+            if (v === "unknown") {
+              expect(state).toBe("unknown");
+              if (match !== null) unknownWithMatchSeen++;
+            }
             if (expectRevived) revivedSeen++;
             else notRevivedSeen++;
           }
@@ -299,7 +306,9 @@ describe("resolveGraveState and matchRevival (property)", () => {
           // so a `dead` or `at-risk` verdict resolves to `revived`.
           if (scenario.kind === "matched") {
             expect(scenario.match).not.toBeNull();
-            if (verdict !== "healthy") expect(resolveGraveState(verdict, scenario.match)).toBe("revived");
+            if (verdict === "dead" || verdict === "at-risk") {
+              expect(resolveGraveState(verdict, scenario.match)).toBe("revived");
+            }
           }
         },
       ),
@@ -309,6 +318,7 @@ describe("resolveGraveState and matchRevival (property)", () => {
     // Both sides of the equivalence were exercised.
     expect(revivedSeen).toBeGreaterThan(0);
     expect(notRevivedSeen).toBeGreaterThan(0);
+    expect(unknownWithMatchSeen).toBeGreaterThan(0);
   });
 
   // Feature: resurrection, Property 30: The resolver is total.
@@ -318,7 +328,7 @@ describe("resolveGraveState and matchRevival (property)", () => {
   // return exactly one Grave_State (totality).
   // **Validates: Requirements 13.7**
   it("Property 30: returns exactly one Grave_State for every verdict and matcher result", () => {
-    const graveStates: readonly GraveState[] = ["dead", "at-risk", "healthy", "revived"];
+    const graveStates: readonly GraveState[] = ["dead", "at-risk", "unknown", "healthy", "revived"];
     const seen = new Set<GraveState>();
 
     fc.assert(
@@ -356,7 +366,7 @@ describe("resolveGraveState and matchRevival (property)", () => {
             const resolved = attempt<GraveState>(() => resolveGraveState(v, match));
             expect(resolved.threw).toBe(false);
             if (resolved.threw) continue;
-            // Exactly one Grave_State: a single value from the four-member vocabulary.
+            // Exactly one Grave_State: a single value from the five-member vocabulary.
             const state: unknown = resolved.value;
             expect(typeof state).toBe("string");
             expect(graveStates.filter((g: GraveState) => g === state)).toHaveLength(1);

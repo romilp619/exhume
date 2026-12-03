@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DeathCertificate, ScanResult, SourceName, SourceStatus, Verdict } from "@/lib/types";
 import Page from "./page";
@@ -52,6 +52,7 @@ function makeResult(certificates: DeathCertificate[]): ScanResult {
       totalDependencies: certificates.length,
       dead: certificates.filter((c) => c.verdict === "dead").length,
       atRisk: certificates.filter((c) => c.verdict === "at-risk").length,
+      unknown: certificates.filter((c) => c.verdict === "unknown").length,
       healthy: certificates.filter((c) => c.verdict === "healthy").length,
       unscanned: 0,
       vulnerabilityTotal: 0,
@@ -262,5 +263,96 @@ describe("Page", () => {
 
     expect(await screen.findByRole("button", { name: "left-pad, Dead" })).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  describe("unknown verdict", () => {
+    const TIMEOUT_REASON =
+      "npm registry metadata is unavailable because the request timed out, so this dependency could not be assessed";
+    const NOT_FOUND_REASON = "Not found on the npm registry (private, removed or misspelled package)";
+
+    function unknownCertificate(name: string, reason: string, npm: SourceStatus): DeathCertificate {
+      const notFound = npm === "not_found";
+      return {
+        ...makeCertificate(name, "unknown"),
+        resolvedVersion: null,
+        latestVersion: null,
+        lastPublish: null,
+        lastPushDate: null,
+        packageDeprecated: null,
+        versionDeprecated: null,
+        archived: null,
+        weeklyDownloads: null,
+        maintainerCount: null,
+        deadScore: 0,
+        scoreReasons: [],
+        verdictReason: reason,
+        sources: notFound
+          ? { npm, downloads: "not_applicable", osv: "not_applicable", github: "not_applicable" }
+          : { npm, downloads: "ok", osv: "timeout", github: "timeout" },
+      };
+    }
+
+    it("shows the grey grave, its label, the Unknown count and the 'Why unknown' drawer", async () => {
+      const user = userEvent.setup();
+      stubFetch(() =>
+        jsonResponse(
+          makeResult([
+            unknownCertificate("next", TIMEOUT_REASON, "timeout"),
+            makeCertificate("react", "healthy"),
+          ]),
+        ),
+      );
+      render(<Page />);
+
+      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+
+      const grave = await screen.findByRole("button", { name: "next, Unknown - data unavailable" });
+      expect(grave).toHaveAttribute("data-verdict", "unknown");
+      expect(grave.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+      expect(grave.className).toContain("border-dashed");
+      expect(within(grave).getByText(TIMEOUT_REASON)).toBeVisible();
+
+      const summary = screen.getByRole("region", { name: "Scan summary" });
+      expect(within(summary).getByText("Unknown (data unavailable)").nextElementSibling).toHaveTextContent(
+        /^1$/,
+      );
+
+      await user.click(grave);
+      const dialog = screen.getByRole("dialog", { name: "next" });
+      expect(within(dialog).getByRole("heading", { name: "Why unknown" })).toBeVisible();
+      expect(within(dialog).getByText(/^Verdict: Unknown - data unavailable/)).toBeVisible();
+    });
+
+    it("shows the exact not_found reason on the grave", async () => {
+      const user = userEvent.setup();
+      stubFetch(() =>
+        jsonResponse(makeResult([unknownCertificate("left-padd", NOT_FOUND_REASON, "not_found")])),
+      );
+      render(<Page />);
+
+      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+
+      const grave = await screen.findByRole("button", { name: "left-padd, Unknown - data unavailable" });
+      expect(within(grave).getByText(NOT_FOUND_REASON)).toBeVisible();
+    });
+
+    it("shows the unexpected-response message and no graveyard for an unrecognized verdict", async () => {
+      const user = userEvent.setup();
+      const bad = makeResult([makeCertificate("next", "healthy")]);
+      const body = {
+        ...bad,
+        certificates: bad.certificates.map((certificate) => ({ ...certificate, verdict: "mystery" })),
+      };
+      stubFetch(() => jsonResponse(body));
+      render(<Page />);
+
+      await user.click(screen.getByRole("button", { name: "Try a haunted example" }));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Exhume sent an unexpected response, please try again",
+      );
+      expect(screen.queryByRole("heading", { name: "Your graveyard" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^next, / })).not.toBeInTheDocument();
+    });
   });
 });

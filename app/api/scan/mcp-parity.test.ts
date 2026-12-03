@@ -41,6 +41,11 @@ const OSV_QUERY = "https://api.osv.dev/v1/query";
 const DEAD = "dead-dep";
 const RISKY = "risky-dep";
 const HEALTHY = "healthy-dep";
+/** Registry request fails (HTTP 503), so the npm lookup yields no data. */
+const FAILING = "failing-dep";
+/** Registry answers 404, so nothing is published under the name. */
+const MISSING = "missing-dep";
+const NOT_FOUND_REASON = "Not found on the npm registry (private, removed or misspelled package)";
 /** Present in the generated revived registry at 2.0.1, so its Grave_State is revived. */
 const REVIVED = "ip";
 
@@ -105,11 +110,14 @@ const SCRIPT: TransportScript = {
   [`https://registry.npmjs.org/${RISKY}`]: { status: 200, body: packument("1.0.0") },
   [`https://registry.npmjs.org/${HEALTHY}`]: { status: 200, body: packument("1.0.0") },
   [`https://registry.npmjs.org/${REVIVED}`]: { status: 200, body: packument("2.0.1") },
+  [`https://registry.npmjs.org/${FAILING}`]: { status: 503 },
+  [`https://registry.npmjs.org/${MISSING}`]: { status: 404, body: { error: "Not found" } },
 
   [`https://api.npmjs.org/downloads/point/last-week/${DEAD}`]: { status: 200, body: { downloads: 5000 } },
   [`https://api.npmjs.org/downloads/point/last-week/${RISKY}`]: { status: 200, body: { downloads: 5000 } },
   [`https://api.npmjs.org/downloads/point/last-week/${HEALTHY}`]: { status: 200, body: { downloads: 5000 } },
   [`https://api.npmjs.org/downloads/point/last-week/${REVIVED}`]: { status: 200, body: { downloads: 5000 } },
+  [`https://api.npmjs.org/downloads/point/last-week/${FAILING}`]: { status: 200, body: { downloads: 5000 } },
 
   [`POST ${OSV_QUERY}#${DEAD}`]: { status: 200, body: {} },
   [`POST ${OSV_QUERY}#${RISKY}`]: { status: 200, body: { vulns: [advisory("GHSA-risk-0001", "1.0.1")] } },
@@ -126,6 +134,8 @@ const MANIFEST_TEXT = JSON.stringify({
     [RISKY]: "^1.0.0",
     [HEALTHY]: "^1.0.0",
     [REVIVED]: "2.0.1",
+    [FAILING]: "^1.0.0",
+    [MISSING]: "^1.0.0",
   },
 });
 
@@ -180,7 +190,9 @@ function uploadRequest(text: string): Request {
   return new Request("http://localhost/api/scan", { method: "POST", body: form });
 }
 
-async function runWeb(text: string): Promise<{ certificates: Compared[]; counting: CountingTransport }> {
+async function runWeb(
+  text: string,
+): Promise<{ certificates: Compared[]; summaryUnknown: unknown; counting: CountingTransport }> {
   const { counting, transport } = scriptedTransport(SCRIPT);
   const handler = createScanHandler({
     rateLimiter: createRateLimiter(),
@@ -192,12 +204,18 @@ async function runWeb(text: string): Promise<{ certificates: Compared[]; countin
   expect(response.status).toBe(200);
   const body: unknown = await response.json();
   if (!isRecord(body)) throw new Error("web response is not an object");
-  return { certificates: pickCompared(body.certificates), counting };
+  const summary = isRecord(body.summary) ? body.summary : {};
+  return { certificates: pickCompared(body.certificates), summaryUnknown: summary.unknown, counting };
 }
 
 async function runMcp(
   text: string,
-): Promise<{ certificates: Compared[]; graveStates: Map<string, unknown>; counting: CountingTransport }> {
+): Promise<{
+  certificates: Compared[];
+  graveStates: Map<string, unknown>;
+  summaryUnknown: unknown;
+  counting: CountingTransport;
+}> {
   const { counting, transport } = scriptedTransport(SCRIPT);
   const server = createGraveyardServer({
     rateLimiter: createRateLimiter(),
@@ -224,7 +242,13 @@ async function runMcp(
     for (const c of body.certificates as unknown[]) {
       if (isRecord(c)) graveStates.set(c.name as string, c.graveState);
     }
-    return { certificates: pickCompared(body.certificates), graveStates, counting };
+    const summary = isRecord(body.summary) ? body.summary : {};
+    return {
+      certificates: pickCompared(body.certificates),
+      graveStates,
+      summaryUnknown: summary.unknown,
+      counting,
+    };
   } finally {
     await client.close();
     await server.close();
@@ -250,7 +274,9 @@ describe("web handler and scan_manifest parity", () => {
     expect(web.counting.requests.length).toBeGreaterThan(0);
     expect(mcp.counting.requests.length).toBeGreaterThan(0);
 
-    expect(web.certificates.map((c) => c.name).sort()).toEqual([DEAD, HEALTHY, REVIVED, RISKY].sort());
+    expect(web.certificates.map((c) => c.name).sort()).toEqual(
+      [DEAD, FAILING, HEALTHY, MISSING, REVIVED, RISKY].sort(),
+    );
     expect(mcp.certificates).toEqual(web.certificates);
 
     // The fixture really covers dead, at-risk, healthy, and revived-eligible dependencies.
@@ -261,5 +287,15 @@ describe("web handler and scan_manifest parity", () => {
     expect(verdictOf(HEALTHY)).toBe("healthy");
     expect(verdictOf(REVIVED)).toBe("at-risk");
     expect(mcp.graveStates.get(REVIVED)).toBe("revived");
+
+    // A failed registry request and a registry 404 are both unknown, never healthy,
+    // on the web and through the MCP tool, with the same reasons on both sides.
+    expect(verdictOf(FAILING)).toBe("unknown");
+    expect(verdictOf(MISSING)).toBe("unknown");
+    expect(mcp.graveStates.get(FAILING)).toBe("unknown");
+    expect(mcp.graveStates.get(MISSING)).toBe("unknown");
+    expect(web.certificates.find((c) => c.name === MISSING)?.verdictReason).toBe(NOT_FOUND_REASON);
+    expect(web.summaryUnknown).toBe(2);
+    expect(mcp.summaryUnknown).toBe(2);
   });
 });

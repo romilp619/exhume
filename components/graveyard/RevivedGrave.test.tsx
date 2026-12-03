@@ -146,7 +146,7 @@ describe("Grave with graveState (Req 14.4, 15.1, 15.2, 15.3)", () => {
     expect(screen.getByRole("button")).toHaveAccessibleDescription(RESURRECTION_BADGE_TEXT);
   });
 
-  it.each(["dead", "at-risk", "healthy"] as const)(
+  it.each(["dead", "at-risk", "unknown", "healthy"] as const)(
     "shows no badge and no revived label for %s",
     (state) => {
       render(

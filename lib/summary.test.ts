@@ -52,15 +52,18 @@ function certOf(name: string, verdict: Verdict, deadScore: number): DeathCertifi
 }
 
 describe("sortCertificates", () => {
-  it("orders by verdict (dead, at-risk, healthy), then score descending, then name ascending", () => {
+  it("orders by verdict (dead, at-risk, unknown, healthy), then score descending, then name ascending", () => {
     const input = [
       certOf("healthy-b", "healthy", 5),
+      certOf("unknown-low", "unknown", 0),
       certOf("risk-low", "at-risk", 35),
       certOf("dead-low", "dead", 70),
       certOf("risk-high", "at-risk", 60),
+      certOf("unknown-b", "unknown", 10),
       certOf("dead-high", "dead", 95),
       certOf("healthy-a", "healthy", 5),
       certOf("risk-tie-b", "at-risk", 40),
+      certOf("unknown-a", "unknown", 10),
       certOf("risk-tie-a", "at-risk", 40),
     ];
 
@@ -71,8 +74,25 @@ describe("sortCertificates", () => {
       "risk-tie-a",
       "risk-tie-b",
       "risk-low",
+      "unknown-a",
+      "unknown-b",
+      "unknown-low",
       "healthy-a",
       "healthy-b",
+    ]);
+  });
+
+  it("places an unknown package after at-risk and before healthy whatever the scores", () => {
+    const input = [
+      certOf("healthy-high", "healthy", 29),
+      certOf("unknown-zero", "unknown", 0),
+      certOf("risk-low", "at-risk", 30),
+    ];
+
+    expect(sortCertificates(input).map((c) => c.name)).toEqual([
+      "risk-low",
+      "unknown-zero",
+      "healthy-high",
     ]);
   });
 
@@ -125,6 +145,7 @@ describe("buildSummary", () => {
       totalDependencies: 0,
       dead: 0,
       atRisk: 0,
+      unknown: 0,
       healthy: 0,
       unscanned: 0,
       vulnerabilityTotal: 0,
@@ -146,11 +167,45 @@ describe("buildSummary", () => {
       totalDependencies: 4,
       dead: 1,
       atRisk: 1,
+      unknown: 0,
       healthy: 1,
       unscanned: 1,
       vulnerabilityTotal: 3,
       vulnerabilityTotalIsMinimum: false,
     });
+  });
+
+  it("counts unknown apart from every other verdict", () => {
+    const certificates = [
+      cert({ name: "a", verdict: "dead" }),
+      cert({ name: "b", verdict: "at-risk" }),
+      cert({ name: "c", verdict: "unknown", sources: { ...ALL_OK, npm: "timeout" } }),
+      cert({ name: "d", verdict: "unknown", sources: { ...ALL_OK, npm: "not_found" } }),
+      cert({ name: "e", verdict: "healthy" }),
+    ];
+    const unscanned: UnscannedDependency[] = [
+      { name: "git-dep", kinds: ["runtime"], reason: "git specifier" },
+    ];
+
+    expect(buildSummary(certificates, unscanned)).toEqual({
+      totalDependencies: 6,
+      dead: 1,
+      atRisk: 1,
+      unknown: 2,
+      healthy: 1,
+      unscanned: 1,
+      vulnerabilityTotal: 0,
+      vulnerabilityTotalIsMinimum: false,
+    });
+  });
+
+  it("does not count an unknown certificate as healthy", () => {
+    const summary = buildSummary([cert({ name: "a", verdict: "unknown" })], []);
+
+    expect(summary.unknown).toBe(1);
+    expect(summary.healthy).toBe(0);
+    expect(summary.dead).toBe(0);
+    expect(summary.atRisk).toBe(0);
   });
 
   describe("vulnerabilityTotalIsMinimum", () => {

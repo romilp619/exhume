@@ -831,10 +831,18 @@ describe("runScan mixed failures (Req 13.4, 14.6)", () => {
     expect(result.rejected).toEqual([{ name: "x", reason: "not a string" }]);
     expect(result.summary.totalDependencies).toBe(9);
     expect(result.summary.unscanned).toBe(2);
-    expect(result.summary.dead + result.summary.atRisk + result.summary.healthy).toBe(7);
+    expect(result.summary.dead + result.summary.atRisk + result.summary.unknown + result.summary.healthy).toBe(7);
+    expect(result.summary.unknown).toBe(3);
     expect(result.summary.vulnerabilityTotalIsMinimum).toBe(true);
 
     const certificates = byName(result);
+    // A failed or empty (404) npm lookup is `unknown`, never `healthy`.
+    expect(certificates["gone"]!.verdict).toBe("unknown");
+    expect(certificates["gone"]!.verdictReason).toBe(
+      "Not found on the npm registry (private, removed or misspelled package)",
+    );
+    expect(certificates["npm-timeout"]!.verdict).toBe("unknown");
+    expect(certificates["npm-down"]!.verdict).toBe("unknown");
     expect(certificates["fine"]!.sources).toEqual({ npm: "ok", downloads: "ok", osv: "ok", github: "ok" });
     expect(certificates["gone"]!.sources).toEqual({
       npm: "not_found",

@@ -19,6 +19,7 @@ const EMPTY_RESULT: ScanResult = {
     totalDependencies: 0,
     dead: 0,
     atRisk: 0,
+    unknown: 0,
     healthy: 0,
     unscanned: 0,
     vulnerabilityTotal: 0,

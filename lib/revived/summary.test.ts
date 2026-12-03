@@ -83,6 +83,7 @@ describe("buildGraveSummary", () => {
       totalDependencies: 6,
       dead: 2,
       atRisk: 1,
+      unknown: 0,
       healthy: 1,
       unscanned: 2,
       vulnerabilityTotal: 4,
@@ -99,6 +100,7 @@ describe("buildGraveSummary", () => {
       totalDependencies: 6,
       dead: 1,
       atRisk: 1,
+      unknown: 0,
       healthy: 1,
       revived: 1,
       unscanned: 2,
@@ -122,4 +124,28 @@ describe("buildGraveSummary", () => {
     expect(summary.dead).toBe(2);
     expect(summary.revived).toBe(0);
   });
-});
+
+  it("counts an unknown certificate with a registry match as unknown, not revived", () => {
+    const unknownIp = certificate("ip", "unknown", "2.0.1");
+    const registry: RevivedRegistry = { entries: [revivalEntry("ip", "2.0.1")] };
+
+    const summary = buildGraveSummary([unknownIp, ...certificates.slice(1)], unscanned, registry);
+
+    expect(summary.unknown).toBe(1);
+    expect(summary.revived).toBe(0);
+    expect(summary.dead).toBe(1);
+    expect(summary.atRisk).toBe(1);
+    expect(summary.healthy).toBe(1);
+    expect(summary.dead + summary.atRisk + summary.unknown + summary.healthy + summary.revived).toBe(4);
+    expect(summary.totalDependencies).toBe(6);
+  });
+
+  it("counts unknown the same with or without a registry entry for the package", () => {
+    const unknownCerts = [certificate("ip", "unknown", "2.0.1"), certificate("tmp", "unknown", null)];
+    const withEntry = buildGraveSummary(unknownCerts, [], { entries: [revivalEntry("ip", "2.0.1")] });
+    const without = buildGraveSummary(unknownCerts, [], emptyRegistry);
+
+    expect(withEntry).toEqual(without);
+    expect(without.unknown).toBe(2);
+    expect(without.revived).toBe(0);
+  });});

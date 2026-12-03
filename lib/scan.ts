@@ -21,7 +21,7 @@ import type { Transport } from "@/lib/clients/http";
 import { canonicalRepoUrl, validateRepoUrl } from "@/lib/parsers/repo-url";
 import { selectSpecifier, resolveVersion, specifierTypeLabel } from "@/lib/parsers/specifier";
 import { computeDeadScore, listUnknownSignals } from "@/lib/scoring/score";
-import { classify } from "@/lib/scoring/classify";
+import { classify, metadataGapOf } from "@/lib/scoring/classify";
 import { deriveDeprecation, extractSignals } from "@/lib/scoring/signals";
 import { buildSummary, collectDataGaps, sortCertificates } from "@/lib/summary";
 import type {
@@ -238,7 +238,8 @@ function buildCertificate(
 
   const metadata = npm.status === "ok" ? npm.data : null;
   const latestVersion = metadata === null ? null : metadata.latestVersion;
-  const verdict = classify(signals, score, latestVersion);
+  const gap = metadataGapOf(npm.status, state.resolvedVersion);
+  const verdict = classify(signals, score, latestVersion, gap);
 
   const deprecation =
     metadata === null ? null : deriveDeprecation(metadata, state.resolvedVersion);

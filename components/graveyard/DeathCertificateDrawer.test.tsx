@@ -890,3 +890,77 @@ describe("DeathCertificateDrawer focus with the Resurrection section", () => {
     expect(screen.getByRole("button", { name: "Grave" })).toHaveFocus();
   });
 });
+
+describe("DeathCertificateDrawer with verdict unknown", () => {
+  const TIMEOUT_REASON =
+    "npm registry metadata is unavailable because the request timed out, so this dependency could not be assessed";
+  const NOT_FOUND_REASON = "Not found on the npm registry (private, removed or misspelled package)";
+  const DEPENDENT_CHECKS =
+    "Vulnerability, archive and maintenance checks depend on the npm result, so they could not run";
+
+  const TIMED_OUT: Partial<DeathCertificate> = {
+    verdict: "unknown",
+    verdictReason: TIMEOUT_REASON,
+    deadScore: 0,
+    scoreReasons: [],
+    resolvedVersion: null,
+    vulnerabilities: [],
+    sources: { npm: "timeout", downloads: "timeout", osv: "timeout", github: "timeout" },
+  };
+
+  const NOT_FOUND: Partial<DeathCertificate> = {
+    ...TIMED_OUT,
+    verdictReason: NOT_FOUND_REASON,
+    sources: {
+      npm: "not_found",
+      downloads: "not_applicable",
+      osv: "not_applicable",
+      github: "not_applicable",
+    },
+  };
+
+  it("shows the verdict label and 'Dead score unavailable'", () => {
+    renderDrawer(TIMED_OUT);
+    expect(screen.getByText(/^Verdict: Unknown - data unavailable/)).toBeVisible();
+    expect(screen.getByText("Dead score unavailable")).toBeVisible();
+    expect(screen.queryByText(/Dead score 0 \/ 100/)).not.toBeInTheDocument();
+  });
+
+  it("replaces 'Why this score' with a 'Why unknown' section", () => {
+    renderDrawer(TIMED_OUT);
+    expect(screen.getByRole("heading", { name: "Why unknown" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Why this score" })).not.toBeInTheDocument();
+  });
+
+  it("lists the timeout reason and the dependent-checks item for a timed-out npm lookup", () => {
+    renderDrawer(TIMED_OUT);
+    const items = within(section("Why unknown")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([TIMEOUT_REASON, DEPENDENT_CHECKS]);
+    expect(TIMEOUT_REASON).toContain("metadata is unavailable because the request timed out");
+  });
+
+  it("lists partial score reasons after the unknown reasons", () => {
+    renderDrawer({ ...TIMED_OUT, scoreReasons: ["Weekly downloads are low"] });
+    const items = within(section("Why unknown")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([
+      TIMEOUT_REASON,
+      DEPENDENT_CHECKS,
+      "Weekly downloads are low",
+    ]);
+  });
+
+  it("lists only the exact not_found reason for an npm 404, and keeps the source message", () => {
+    renderDrawer(NOT_FOUND);
+    const items = within(section("Why unknown")).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual([NOT_FOUND_REASON]);
+    expect(screen.queryByText(DEPENDENT_CHECKS)).not.toBeInTheDocument();
+    expect(screen.getByText("Package not found on the npm registry")).toBeVisible();
+  });
+
+  it("leaves other verdicts on 'Why this score'", () => {
+    renderDrawer();
+    expect(screen.getByRole("heading", { name: "Why this score" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Why unknown" })).not.toBeInTheDocument();
+    expect(screen.getByText(/Dead score 62 \/ 100/)).toBeVisible();
+  });
+});

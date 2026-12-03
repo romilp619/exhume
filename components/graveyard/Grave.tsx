@@ -6,6 +6,8 @@ import { ResurrectionBadge } from "./ResurrectionBadge";
 import { RevivedGrave } from "./RevivedGrave";
 import { Tombstone } from "./Tombstone";
 import { UndisturbedGround } from "./UndisturbedGround";
+import { UnknownGrave } from "./UnknownGrave";
+import { VERDICT_LABEL } from "./drawer-format";
 
 export type GraveProps = {
   certificate: DeathCertificate;
@@ -21,12 +23,8 @@ export type GraveProps = {
   buttonRef?: Ref<HTMLButtonElement>;
 };
 
-/** Plain-text verdict labels (Req 15.4, 15.9). */
-export const VERDICT_LABEL: Record<Verdict, string> = {
-  dead: "Dead",
-  "at-risk": "At risk",
-  healthy: "Healthy",
-};
+/** Plain-text verdict labels (Req 15.4, 15.9). One map, shared with the drawer. */
+export { VERDICT_LABEL } from "./drawer-format";
 
 const SOURCES: readonly SourceName[] = ["npm", "downloads", "osv", "github"];
 
@@ -34,12 +32,14 @@ const VERDICT_STYLE: Record<Verdict, string> = {
   dead: "border-slate-500 bg-slate-800/80 text-slate-100",
   "at-risk": "border-amber-600 bg-amber-950/60 text-amber-50",
   healthy: "border-emerald-700 bg-emerald-950/60 text-emerald-50",
+  unknown: "border-dashed border-zinc-500 bg-zinc-900/70 text-zinc-100",
 };
 
 const BADGE_STYLE: Record<Verdict, string> = {
   dead: "bg-slate-200 text-slate-900",
   "at-risk": "bg-amber-300 text-amber-950",
   healthy: "bg-emerald-300 text-emerald-950",
+  unknown: "bg-zinc-300 text-zinc-900",
 };
 
 /** True when any data source failed (anything but ok / not_applicable). */
@@ -51,9 +51,20 @@ function hasDataGap(certificate: DeathCertificate): boolean {
 }
 
 function Visual({ verdict }: { verdict: Verdict }) {
-  if (verdict === "dead") return <Tombstone />;
-  if (verdict === "at-risk") return <CrackedGrave />;
-  return <UndisturbedGround />;
+  switch (verdict) {
+    case "dead":
+      return <Tombstone />;
+    case "at-risk":
+      return <CrackedGrave />;
+    case "unknown":
+      return <UnknownGrave />;
+    case "healthy":
+      return <UndisturbedGround />;
+    default: {
+      const unreachable: never = verdict;
+      return unreachable;
+    }
+  }
 }
 
 /**
@@ -64,8 +75,14 @@ function Visual({ verdict }: { verdict: Verdict }) {
 export function Grave({ certificate, graveState, onSelect, buttonRef }: GraveProps) {
   const { name, verdict, deadScore, scoreReasons } = certificate;
   const label = VERDICT_LABEL[verdict];
-  const firstReason = scoreReasons.length > 0 ? scoreReasons[0] : null;
-  const incomplete = hasDataGap(certificate);
+  const isUnknown = verdict === "unknown";
+  // An unknown grave shows why it is unknown; its score reasons come from partial signals only.
+  const firstReason = isUnknown
+    ? certificate.verdictReason
+    : scoreReasons.length > 0
+      ? scoreReasons[0]
+      : null;
+  const incomplete = !isUnknown && hasDataGap(certificate);
   const detailsId = `grave-details-${encodeURIComponent(name)}`;
   const state: GraveState = graveState ?? verdict;
 
@@ -106,7 +123,7 @@ export function Grave({ certificate, graveState, onSelect, buttonRef }: GravePro
           <span className={`rounded px-1.5 py-0.5 font-semibold ${BADGE_STYLE[verdict]}`}>
             {label}
           </span>
-          <span>Dead score: {deadScore}</span>
+          <span>{isUnknown ? "Dead score unavailable" : `Dead score: ${deadScore}`}</span>
           {incomplete ? (
             <span className="rounded border border-current px-1.5 py-0.5">Incomplete data</span>
           ) : null}

@@ -1,14 +1,23 @@
 // Shared domain types for Graveyard Scan. Pure: no imports from app/, components/, or React.
 
 export type DependencyKind = "runtime" | "dev";
-export type Verdict = "dead" | "at-risk" | "healthy";
+export type Verdict = "dead" | "at-risk" | "unknown" | "healthy";
 
-/** The single verdict ordering healthy < at-risk < dead (Req 12.7, 15.5). */
+/** The single verdict ordering healthy < unknown < at-risk < dead (Req 12.7, 15.5). */
 export const VERDICT_RANK: Record<Verdict, number> = {
   healthy: 0,
-  "at-risk": 1,
-  dead: 2,
+  unknown: 1,
+  "at-risk": 2,
+  dead: 3,
 };
+
+/** Every verdict, in display vocabulary order. */
+export const VERDICTS: readonly Verdict[] = ["dead", "at-risk", "unknown", "healthy"];
+
+/** True when `value` is one of the four verdict strings. Never throws. */
+export function isVerdict(value: unknown): value is Verdict {
+  return typeof value === "string" && (VERDICTS as readonly string[]).includes(value);
+}
 
 /** Per-advisory severity. "unknown" means the advisory carried no data that
  *  maps to a known level. */
@@ -131,8 +140,13 @@ export type DeathCertificate = {
   deadScore: number; // 0..100
   scoreReasons: ScoreReason[];
   unknownSignals: string[]; // names listed under "Not checked"
+  /** "unknown" means the npm lookup failed or found no such package, so the
+   *  dependency could not be assessed. `deadScore` is then a lower bound from
+   *  the known signals, not a health score. */
   verdict: Verdict;
-  verdictReason: string; // the classification condition that fired
+  /** The classification condition that fired. For "unknown", the reason the
+   *  npm lookup returned no data (the failure cause, or not found). */
+  verdictReason: string;
   sources: Record<SourceName, SourceStatus>;
 };
 
@@ -152,6 +166,7 @@ export type SummaryTotals = {
   totalDependencies: number; // certificates + unscanned
   dead: number;
   atRisk: number;
+  unknown: number;
   healthy: number;
   unscanned: number;
   vulnerabilityTotal: number;

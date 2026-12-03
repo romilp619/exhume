@@ -16,6 +16,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CLIENT_TIMEOUT_MS } from "@/components/scan/scan-client";
 import { clearCache } from "@/lib/clients/cache";
 import { REQUEST_TIMEOUT_MS } from "@/lib/clients/http";
 import { PACKUMENT_TIMEOUT_MS } from "@/lib/clients/npm-registry";
@@ -79,6 +80,7 @@ describe("Property 3: limits are consistent", () => {
       packumentConcurrency: PACKUMENT_CONCURRENCY,
       sharedConcurrency: DEFAULT_CONCURRENCY,
       maxDurationSeconds: maxDurationMs / 1000,
+      clientTimeoutMs: CLIENT_TIMEOUT_MS,
     }).toEqual({
       packumentTimeoutMs: 30_000,
       requestTimeoutMs: 5_000,
@@ -86,6 +88,7 @@ describe("Property 3: limits are consistent", () => {
       packumentConcurrency: 4,
       sharedConcurrency: 10,
       maxDurationSeconds: 60,
+      clientTimeoutMs: 60_000,
     });
   });
 });
@@ -100,6 +103,7 @@ describe("Property 3: limits are documented in .kiro/steering/tech.md", () => {
     ["PACKUMENT_CONCURRENCY", String(PACKUMENT_CONCURRENCY)],
     ["DEFAULT_CONCURRENCY", String(DEFAULT_CONCURRENCY)],
     ["app/api/scan/route.ts", `${routeMaxDurationSeconds()} s`],
+    ["CLIENT_TIMEOUT_MS", `${CLIENT_TIMEOUT_MS / 1000} s`],
   ])("the row for %s states %s", (marker, value) => {
     const cells = steeringCells(tech, marker);
     // Cell 0 is the name, cell 1 the value, cell 2 where it lives, cell 3 the reason.
@@ -151,5 +155,19 @@ describe("Property 3: web handler and the pipeline share one deadline constant",
     expect(response.status).toBe(200);
     const delays = setTimeoutSpy.mock.calls.map((call) => call[1]);
     expect(delays).toContain(SCAN_DEADLINE_MS);
+  });
+});
+
+describe("Property 1: the client waits as long as the server may take", () => {
+  it("CLIENT_TIMEOUT_MS is at least the route maxDuration", () => {
+    expect(CLIENT_TIMEOUT_MS).toBeGreaterThanOrEqual(routeMaxDurationSeconds() * 1000);
+  });
+
+  it("CLIENT_TIMEOUT_MS covers the scan deadline, the manifest fetch (two 5 s calls) and 5 s of headroom", () => {
+    expect(CLIENT_TIMEOUT_MS).toBeGreaterThanOrEqual(SCAN_DEADLINE_MS + 2 * REQUEST_TIMEOUT_MS + 5_000);
+  });
+
+  it("CLIENT_TIMEOUT_MS is 60 s", () => {
+    expect(CLIENT_TIMEOUT_MS).toBe(60_000);
   });
 });

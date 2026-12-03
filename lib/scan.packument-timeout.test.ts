@@ -301,6 +301,7 @@ describe("Property 1: large packuments complete with real data", () => {
       expect.soft(durationOf(packument)).toBeLessThanOrEqual(30_100);
       expect.soft(finishedAtMs, "the scan ends within the 45 s deadline").toBeLessThanOrEqual(SCAN_DEADLINE_MS);
       expect.soft(healthyBackedByData(cert), "healthy verdict backed by data").toBe(false);
+      expect.soft(cert.verdict, "a timed-out npm lookup is unknown, not healthy").toBe("unknown");
       expect.soft(cert.lastPublish).toBeNull();
       expect.soft(cert.unknownSignals.length).toBeGreaterThan(0);
       expect.soft(result.dataGaps).toContainEqual({ source: "npm", cause: "timeout", affectedCount: 1 });

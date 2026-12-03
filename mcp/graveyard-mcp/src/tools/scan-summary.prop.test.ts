@@ -84,7 +84,7 @@ const arbInput: fc.Arbitrary<Input> = arbRevivedRegistry.chain((registry) =>
 describe("Property 4: Shaped summary totals partition the dependencies", () => {
   // Feature: graveyard-mcp, Property 4: Shaped summary totals partition the dependencies
   // **Validates: Requirements 4.1, 14.4**
-  it("counts are non-negative and dead + atRisk + healthy + revived + unscanned equals totalDependencies", () => {
+  it("counts are non-negative and dead + atRisk + unknown + healthy + revived + unscanned equals totalDependencies", () => {
     let revivedSeen = 0;
 
     fc.assert(
@@ -93,6 +93,7 @@ describe("Property 4: Shaped summary totals partition the dependencies", () => {
         const counts = [
           summary.dead,
           summary.atRisk,
+          summary.unknown,
           summary.healthy,
           summary.revived,
           summary.unscanned,

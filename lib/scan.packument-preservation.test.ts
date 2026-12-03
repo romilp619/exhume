@@ -318,12 +318,18 @@ describe("typed failures of packument and other requests (Req 3.6)", () => {
     expect(scan.result.certificates[0]?.sources).toEqual(sources);
     expect(scan.result.unscanned).toEqual([]);
     expect(scan.result.certificates[0]?.verdictReason).not.toBe("");
+    // A failed or empty npm lookup is never healthy.
+    if (sources.npm !== "ok") expect(scan.result.certificates[0]?.verdict).toBe("unknown");
   });
 
   it("a 404 for the packument leaves nothing else to request", async () => {
     const scan = await scanEntries([{ name: "gone-pkg", scenario: scenarioById("npm-404") }]);
 
     expect(scan.result.certificates[0]?.sources).toEqual(NOT_FOUND_CASCADE);
+    expect(scan.result.certificates[0]?.verdict).toBe("unknown");
+    expect(scan.result.certificates[0]?.verdictReason).toBe(
+      "Not found on the npm registry (private, removed or misspelled package)",
+    );
     expect(scan.counts).toEqual({ packument: 1, downloads: 0, osv: 0, github: 0 });
   });
 });

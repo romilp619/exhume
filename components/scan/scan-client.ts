@@ -12,6 +12,7 @@
  * - upload:  multipart/form-data with the file in the `file` field
  */
 
+import { isScanResult } from "@/lib/parsers/scan-result";
 import type { ScanResult } from "@/lib/types";
 
 export type ScanRequest =
@@ -39,19 +40,15 @@ export const CLIENT_MESSAGES = {
   generic: "Something went wrong while scanning, please try again",
 } as const;
 
-/** Client-side ceiling. The server's own deadline is 10 s, so this is a backstop. */
-const CLIENT_TIMEOUT_MS = 30_000;
+/**
+ * Client-side ceiling. The browser waits as long as the scan route may take
+ * (`maxDuration` is 60 s in app/api/scan/route.ts), so it never gives up
+ * before the server does.
+ */
+export const CLIENT_TIMEOUT_MS = 60_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function looksLikeScanResult(value: unknown): value is ScanResult {
-  return (
-    isRecord(value) &&
-    typeof value.scanTime === "string" &&
-    Array.isArray(value.certificates)
-  );
 }
 
 function buildInit(request: ScanRequest): RequestInit {
@@ -101,7 +98,7 @@ function isAbortError(error: unknown): boolean {
 export type PostScanOptions = {
   /** Replaces the global `fetch`, for tests. */
   fetchImpl?: typeof fetch;
-  /** Replaces the default 30 s client timeout. */
+  /** Replaces the default client timeout, `CLIENT_TIMEOUT_MS`. */
   timeoutMs?: number;
 };
 
@@ -127,7 +124,7 @@ export async function postScan(
       } catch {
         return { ok: false, status: response.status, message: CLIENT_MESSAGES.badResponse };
       }
-      if (!looksLikeScanResult(body)) {
+      if (!isScanResult(body)) {
         return { ok: false, status: response.status, message: CLIENT_MESSAGES.badResponse };
       }
       return { ok: true, result: body };
