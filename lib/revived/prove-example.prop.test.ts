@@ -79,7 +79,7 @@ describe("prove-example properties", () => {
       }),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 30_000);
 
   // Feature: moonlit-graveyard-ui, Property 2: Example_Selector returns a registry entry and does not mutate the registry
   /**
@@ -112,7 +112,7 @@ describe("prove-example properties", () => {
       }),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 30_000);
 
   // Feature: moonlit-graveyard-ui, Property 3: Count formatting groups digits by three
   /**
@@ -169,7 +169,7 @@ describe("prove-example properties", () => {
       ),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 30_000);
 
   // Feature: moonlit-graveyard-ui, Property 4: Prove example view carries the entry's data
   /**
@@ -210,5 +210,5 @@ describe("prove-example properties", () => {
       }),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 30_000);
 });

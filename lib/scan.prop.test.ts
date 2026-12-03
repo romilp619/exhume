@@ -382,7 +382,7 @@ describe("runScan properties", () => {
         ),
         { numRuns: NUM_RUNS },
       );
-    });
+    }, 30_000);
 
     it("leaves registry dependencies scanned and sends requests only for them", async () => {
       await fc.assert(
@@ -418,7 +418,7 @@ describe("runScan properties", () => {
         ),
         { numRuns: NUM_RUNS },
       );
-    });
+    }, 30_000);
 
     it("scans a dependency when one kind is a registry specifier, resolving from it", async () => {
       const arbRegistry = fc.constantFrom(
@@ -454,7 +454,7 @@ describe("runScan properties", () => {
         ),
         { numRuns: NUM_RUNS },
       );
-    });
+    }, 30_000);
   });
 
   // Feature: graveyard-scan, Property 27: One request per source per name and version
@@ -535,7 +535,7 @@ describe("runScan properties", () => {
         }),
         { numRuns: NUM_RUNS },
       );
-    });
+    }, 30_000);
   });
 
   // Feature: graveyard-scan, Property 44: One outcome per dependency

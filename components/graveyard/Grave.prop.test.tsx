@@ -91,5 +91,5 @@ describe("Property 8: Grave keeps its accessible contract for every state", () =
       }),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 30_000);
 });

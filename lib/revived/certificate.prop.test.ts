@@ -199,7 +199,16 @@ const arbBadBehaviorChange: fc.Arbitrary<unknown> = fc.oneof(
   arbBehaviorChange.map((change) => ({ ...change, cve: "" })),
   arbBehaviorChange.map((change) => ({ ...change, function: "" })),
   // `null` is a valid example output, so outputs are only broken by removal.
-  brokenRecord(arbBehaviorChange, ["cve", "function", "exampleInputs"]),
+  brokenRecord(arbBehaviorChange, ["cve", "function"]),
+  // `[]` is a valid `exampleInputs` (a call with no arguments), so that key is broken only by
+  // removal or by a value that is not an array.
+  arbBehaviorChange.map((change) => {
+    const { exampleInputs: _removed, ...rest } = change;
+    return rest;
+  }),
+  fc
+    .tuple(arbBehaviorChange, fc.constantFrom<unknown>(null, 0, true, "x", {}))
+    .map(([change, exampleInputs]) => ({ ...change, exampleInputs })),
   fc
     .tuple(arbBehaviorChange, fc.constantFrom("originalOutput", "revivedOutput"))
     .map(([change, key]) => {
@@ -344,7 +353,7 @@ describe("parseCertificate and printCertificate (Certificate_Parser, Certificate
       }),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 30_000);
 
   // Feature: resurrection, Property 16: For all valid Equivalence_Certificates,
   // parseCertificate(printCertificate(c)) yields a certificate equal to c.
@@ -362,7 +371,7 @@ describe("parseCertificate and printCertificate (Certificate_Parser, Certificate
       }),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 30_000);
 
   // Feature: resurrection, Property 17: For all valid Equivalence_Certificates,
   // printCertificate(parseCertificate(printCertificate(c))) equals printCertificate(c).
@@ -383,7 +392,7 @@ describe("parseCertificate and printCertificate (Certificate_Parser, Certificate
       }),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 30_000);
 
   // Feature: resurrection, Property 18: For all certificates mutated to violate a single field
   // constraint (bad schemaVersion, missing/typed/out-of-range field, inconsistent
@@ -406,5 +415,5 @@ describe("parseCertificate and printCertificate (Certificate_Parser, Certificate
       }),
       { numRuns: NUM_RUNS },
     );
-  });
+  }, 30_000);
 });

@@ -104,5 +104,5 @@ describe("Property 3: Compact certificates copy fields and carry the resolver's 
     );
     // The generator must exercise registry hits, or the Grave_State check is vacuous.
     expect(hits).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });

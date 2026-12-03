@@ -65,3 +65,7 @@ Resolved (not an advisory): the prototype-pollution question for `decode` and `p
 ## Test evidence
 
 The differential property tests in `revived/querystring/test/` compare the original (through the Original_Alias `original-querystring`) with the Revived_Package on generated inputs. The evidence source is `revived/querystring/certificate.json`, written by `npm run certify -- querystring`. The property count, input count and outcome are in that file.
+
+## Credits and license
+
+The original `querystring` package is by Irakli Gozalishvili (`Gozala/querystring`, MIT, copyright 2012). The Exhume revival is a derivative work of `querystring@0.2.1`. `revived/querystring/LICENSE` keeps the original copyright and permission notice and adds a line for the revival, and `package.json` declares `"license": "MIT"` and ships `LICENSE` in `files`.

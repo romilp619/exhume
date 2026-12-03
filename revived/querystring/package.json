@@ -1,6 +1,7 @@
 {
   "name": "@exhume/querystring",
   "version": "1.0.0",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -18,7 +19,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsup && tsc -p src/tsconfig.json --emitDeclarationOnly && node src/build/dual-dts.mjs",

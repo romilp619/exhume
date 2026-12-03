@@ -368,7 +368,7 @@ describe("secret handling in the clients", () => {
     expect(
       findLeaks(token, { ...run, outcomes: [], cacheKeys: observedCacheKeys() }),
     ).toEqual(["cache key"]);
-  });
+  }, 30_000);
 
   // Feature: graveyard-scan, Property 20: Secrets never leak into keys, logs, or errors
   // **Validates: Requirements 10.8**

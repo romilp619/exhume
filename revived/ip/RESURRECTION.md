@@ -108,3 +108,7 @@ None. `GHSA-2p57-rm9w-gvfp` / `CVE-2024-29415` is the only advisory OSV.dev retu
 ## Test evidence
 
 The differential property tests in `revived/ip/test/` compare the original (through the Original_Alias `original-ip`) with the Revived_Package on generated dotted, hexadecimal, octal, integer-form, zero-padded IPv6, IPv4-mapped and arbitrary strings. The evidence source is `revived/ip/certificate.json`, written by `npm run certify -- ip`. The property count, input count and outcome are in that file.
+
+## Credits and license
+
+The original `ip` package is by Fedor Indutny (`indutny/node-ip`, MIT, copyright 2012). The Exhume revival is a derivative work of `ip@2.0.1`. `revived/ip/LICENSE` keeps the original copyright and permission notice and adds a line for the revival, and `package.json` declares `"license": "MIT"` and ships `LICENSE` in `files`.

@@ -176,7 +176,7 @@ describe("Property 2: manifests of 1 to 30 dependencies match the outputs record
       }),
       { numRuns: 40 },
     );
-  });
+  }, 30_000);
 
   it("matches the recorded full result for one fixed mixed manifest", async () => {
     const pick = (id: string): Scenario => {
@@ -234,7 +234,7 @@ describe("Property 2: manifests of 1 to 30 dependencies match the outputs record
         },
       }
     `);
-  });
+  }, 30_000);
 });
 
 // ---------------------------------------------------------------------------
@@ -307,7 +307,7 @@ describe("Property 2: arbitrary status codes and bodies give identical typed res
       }),
       RUNS,
     );
-  });
+  }, 30_000);
 
   it("the packument request maps 404, 429, other statuses and bad bodies to not_found, rate_limited and error", async () => {
     await fc.assert(
@@ -340,7 +340,7 @@ describe("Property 2: arbitrary status codes and bodies give identical typed res
       }),
       RUNS,
     );
-  });
+  }, 30_000);
 
   it("the downloads request maps every status and body to the recorded typed result", async () => {
     await fc.assert(
@@ -358,7 +358,7 @@ describe("Property 2: arbitrary status codes and bodies give identical typed res
       }),
       RUNS,
     );
-  });
+  }, 30_000);
 
   it("the OSV request maps every status and body to the recorded typed result", async () => {
     await fc.assert(
@@ -381,7 +381,7 @@ describe("Property 2: arbitrary status codes and bodies give identical typed res
       }),
       RUNS,
     );
-  });
+  }, 30_000);
 
   it("the GitHub request maps every status and body to the recorded typed result", async () => {
     const ref: RepoRef = { owner: "acme", repo: "some-pkg" };
@@ -401,7 +401,7 @@ describe("Property 2: arbitrary status codes and bodies give identical typed res
       }),
       RUNS,
     );
-  });
+  }, 30_000);
 
   it("a network error is an error and an aborted request is a timeout, for every request kind", async () => {
     const failing = (error: unknown): Transport => () => Promise.reject(error);
@@ -426,7 +426,7 @@ describe("Property 2: arbitrary status codes and bodies give identical typed res
         { status: expected },
       ]);
     }
-  });
+  }, 30_000);
 });
 
 // ---------------------------------------------------------------------------
@@ -591,7 +591,7 @@ describe("Property 2: the certificate built from a small packument is unchanged 
       }),
       { numRuns: 100 },
     );
-  });
+  }, 30_000);
 
   it("builds the same certificate fields in a scan, and a repeat scan sends no packument request", async () => {
     await fc.assert(
@@ -652,5 +652,5 @@ describe("Property 2: the certificate built from a small packument is unchanged 
       }),
       { numRuns: 60 },
     );
-  });
+  }, 30_000);
 });

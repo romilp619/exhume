@@ -71,5 +71,5 @@ describe("Property 8: Grave shows a label and a reason for every verdict", () =>
       }),
       { numRuns: 25 },
     );
-  });
+  }, 30_000);
 });

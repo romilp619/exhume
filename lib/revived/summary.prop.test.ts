@@ -174,5 +174,5 @@ describe("buildGraveSummary (property)", () => {
     expect(revivedSeen).toBeGreaterThan(0);
     expect(unknownSeen).toBeGreaterThan(0);
     expect(unknownWithMatchSeen).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });

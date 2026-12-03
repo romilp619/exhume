@@ -6,6 +6,7 @@ import {
   COPY_FAILED_TEXT,
   NO_BEHAVIOR_CHANGES_TEXT,
   NO_CVES_TEXT,
+  notPublishedNote,
   ResurrectionSection,
 } from "./ResurrectionSection";
 
@@ -279,6 +280,18 @@ describe("ResurrectionSection install snippet", () => {
     expect(pre.textContent).toBe(
       '"@foo/bar": "npm:@exhume/foo__bar@1.0.1"\nnpm install @foo/bar@npm:@exhume/foo__bar@1.0.1',
     );
+  });
+
+  it("says the revived package is not published to npm yet, next to the snippet", () => {
+    render(<ResurrectionSection entry={makeEntry()} />);
+    const note = screen.getByText(notPublishedNote("@exhume/ip"));
+    expect(note).toBeVisible();
+    expect(note).toHaveTextContent(/^Not published to npm yet\. @exhume\/ip is not on the npm registry/);
+    expect(note).toHaveTextContent("Try it today");
+    const pre = screen.getByText(/npm install ip@npm:@exhume\/ip@2\.0\.2/);
+    expect(note.compareDocumentPosition(pre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The note is not part of the copied snippet.
+    expect(pre.textContent).toBe(SNIPPET_TEXT);
   });
 
   it("has a Copy snippet button and an empty live region before any copy", () => {

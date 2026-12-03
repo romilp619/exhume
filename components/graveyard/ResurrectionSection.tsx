@@ -15,6 +15,11 @@ export const NO_CVES_TEXT = "No CVEs fixed";
 export const NO_BEHAVIOR_CHANGES_TEXT =
   "No behavior changes: identical to the original on every tested input";
 
+/** Shown above the install snippet: the revived package is not on the npm registry yet. */
+export function notPublishedNote(publishedName: string): string {
+  return `Not published to npm yet. ${publishedName} is not on the npm registry, so this snippet will not resolve until it is. To use this revived package today, build and pack it from the revived folder of the Exhume repository and install the tarball under the same name (see "Try it today" in the README).`;
+}
+
 type CopyStatus = "idle" | "copied" | "failed";
 
 function osvUrl(id: string): string {
@@ -163,6 +168,7 @@ export function ResurrectionSection({ entry }: ResurrectionSectionProps) {
         </p>
 
         <h4 className="mt-4 font-semibold">Install snippet</h4>
+        <p className="mt-1 break-words text-ink-muted">{notPublishedNote(entry.publishedName)}</p>
         <pre className="mt-1 select-text overflow-x-auto whitespace-pre-wrap break-all rounded border border-ink-muted/40 bg-parchment-deep p-3 text-xs text-ink">
           {snippetText}
         </pre>

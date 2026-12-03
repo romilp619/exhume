@@ -25,6 +25,8 @@ The revival itself runs during development, in Kiro. The deployed app only scans
 
 ## Revived packages
 
+> **The `@exhume` packages are not published to npm yet.** The names below (`@exhume/ip`, `@exhume/querystring`) are the names they are meant to be published under, and the registry and the app already use them. Until they are published, `npm install @exhume/ip` fails. Use the "Try it today" steps below, which build the package from this repository.
+
 These two packages are revived and certified. The numbers come from `revived/*/certificate.json` and `lib/revived/registry.generated.json`.
 
 | Package | Original version | Revived name | Properties | Inputs | CVEs fixed | Behavior changes |
@@ -32,11 +34,31 @@ These two packages are revived and certified. The numbers come from `revived/*/c
 | `ip` | 2.0.1 | `@exhume/ip@1.0.0` | 21 | 33,500 | CVE-2024-29415 (GHSA-2p57-rm9w-gvfp) | `isPublic`, `isPrivate` and `isLoopback` now classify non-canonical address spellings correctly. 18 calls are recorded (6 example inputs, 3 functions) and 13 of them return a different value than the original. |
 | `querystring` | 0.2.1 | `@exhume/querystring@1.0.0` | 3 | 6,000 | None | None. Behavior is identical to the original. The package was deprecated on npm and had no advisory. |
 
-Both certificates have `passed: true`.
+Both certificates have `passed: true`. The revived packages are MIT licensed. Each `revived/<name>/LICENSE` keeps the original author's copyright (Fedor Indutny for `ip`, Irakli Gozalishvili for `querystring`) and adds a line for the Exhume revival.
 
-### Install a revived package
+### Try it today
 
-Use an npm alias so your code does not change. Your `require('ip')` and `import ip from 'ip'` calls keep working:
+Build the revived package from this repository, pack it into a tarball, and install the tarball into your project under the original name. Your `require('ip')` and `import ip from 'ip'` calls keep working. This path needs no npm publish. Run the first two commands in a clone of this repository:
+
+```sh
+npm install
+npm run build -w revived/ip
+npm pack -w revived/ip
+```
+
+`npm pack` writes `exhume-ip-1.0.0.tgz` into the repository root. Then, in your own project, install it as `ip`, using the path to that file:
+
+```sh
+npm install ip@file:/path/to/exhume/exhume-ip-1.0.0.tgz
+```
+
+This adds `"ip": "file:/path/to/exhume/exhume-ip-1.0.0.tgz"` to your `package.json`, and `node_modules/ip` then holds `@exhume/ip` (CJS and ESM entry points, type declarations, `LICENSE`). This path was checked for both packages on this repository: after installing the tarball, `ip.isPublic('127.1')` returns `false` and `ip.isLoopback('127.1')` returns `true`, and `querystring.parse('a=1&b=2&a=3')` returns `{ a: ['1', '3'], b: '2' }`.
+
+For `querystring`, replace `ip` with `querystring` in the commands (`npm run build -w revived/querystring`, `npm pack -w revived/querystring`, and the file `exhume-querystring-1.0.0.tgz`).
+
+### Install from npm (after publishing)
+
+Once the packages are published, use an npm alias so your code does not change:
 
 ```sh
 npm install ip@npm:@exhume/ip@1.0.0
@@ -52,7 +74,7 @@ Or in `package.json`:
 }
 ```
 
-The same pattern works for `querystring`: `npm install querystring@npm:@exhume/querystring@1.0.0`. When a scan finds a package that has a revival for its exact resolved version, the death certificate drawer in the app shows this snippet.
+The same pattern works for `querystring`: `npm install querystring@npm:@exhume/querystring@1.0.0`. When a scan finds a package that has a revival for its exact resolved version, the death certificate drawer in the app shows this snippet, with a note that the package is not published to npm yet.
 
 ### The equivalence certificate
 

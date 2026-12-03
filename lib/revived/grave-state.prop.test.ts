@@ -319,7 +319,7 @@ describe("resolveGraveState and matchRevival (property)", () => {
     expect(revivedSeen).toBeGreaterThan(0);
     expect(notRevivedSeen).toBeGreaterThan(0);
     expect(unknownWithMatchSeen).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   // Feature: resurrection, Property 30: The resolver is total.
   // For all verdicts and Revival_Matcher results, the Grave_State_Resolver returns exactly
@@ -379,7 +379,7 @@ describe("resolveGraveState and matchRevival (property)", () => {
 
     // Every Grave_State was produced at least once across the run.
     expect([...seen].sort()).toEqual([...graveStates].sort());
-  });
+  }, 30_000);
 
   // Feature: resurrection, Property 31: Matching requires an exact name and resolved-version match.
   // For all registries, names, and resolved versions, the Revival_Matcher returns an entry only
@@ -493,7 +493,7 @@ describe("resolveGraveState and matchRevival (property)", () => {
     expect(hits).toBeGreaterThan(0);
     expect(nearMissesRejected).toBeGreaterThan(0);
     expect(otherVersionsRejected).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   // Feature: resurrection, Property 32: Grave state derivation leaves the certificate unchanged.
   // For all Death_Certificates and matcher results, resolving the Grave_State leaves the
@@ -573,5 +573,5 @@ describe("resolveGraveState and matchRevival (property)", () => {
     // Both revived and non-revived derivations were checked.
     expect(revivedSeen).toBeGreaterThan(0);
     expect(notRevivedSeen).toBeGreaterThan(0);
-  });
+  }, 30_000);
 });

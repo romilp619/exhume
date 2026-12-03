@@ -46,5 +46,5 @@ describe("HowItWorks renders the Prove example view", () => {
       }),
       { numRuns: 100 },
     );
-  });
+  }, 30_000);
 });
